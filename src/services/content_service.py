@@ -86,6 +86,20 @@ class ContentService:
         s = s.replace('İ', 'i').replace('I', 'ı').lower()
         return bool(self.pattern.search(s))
 
+    def _is_excluded_birth(self, item: dict) -> bool:
+        """True for births of living people that do not fit the history focus."""
+        if item.get("_category") != "births":
+            return False
+        text = item.get("text", "") or ""
+        if re.search(r"\(ö\.\s*\d", text, re.IGNORECASE):
+            return False
+        if not self._is_turkish(text):
+            return True
+        try:
+            return int(item.get("year")) >= 1960
+        except (TypeError, ValueError):
+            return True
+
     @staticmethod
     def classify_topic(text: str) -> str:
         """
@@ -490,6 +504,11 @@ class ContentService:
         
         if not candidates:
             return None
+
+        # Drop living pop-culture births; fall back only if nothing else exists.
+        eligible = [i for i in candidates if not self._is_excluded_birth(i)]
+        if eligible:
+            candidates = eligible
 
         # Prefer candidates whose linked page gives the model a substantial summary; if none has one, keep the full pool.
         rich = [i for i in candidates if self._summary_length(i) >= SOURCE_RICH_MIN_CHARS]

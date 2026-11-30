@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import random
 import re
 from dataclasses import dataclass, replace
@@ -17,6 +18,8 @@ from src.services.content_guard import (
     EventRewriteRequest, get_relevant_source_sentences, resolve_fact_profile, source_summary_sentences,
     unattributed_loaded_terms,
 )
+from src.services.card_hosting import r2_config_from_settings, upload_card_to_r2
+from src.services.card_renderer import HistoryCardData, render_history_card
 from src.services.content_service import ContentService
 from src.services.source_context import select_event_source, select_event_summary
 from src.services.image_service import ImageService
@@ -71,6 +74,7 @@ def _rewrite_request(candidate: dict[str, object], observed: datetime) -> EventR
         original_text=candidate["text"],
         formatted_date=f"{observed.day}.{observed.month}" + (f".{year}" if year else ""),
         year=str(year) if year is not None else None,
+        source_category=str(candidate["_category"]) if candidate.get("_category") else None,
         linked_titles=tuple(
             str((page.get("titles") or {}).get("canonical") or page.get("title") or "")
             for page in candidate.get("pages") or []
@@ -247,6 +251,88 @@ def _metadata(rewrite: EventRewrite, ai: AIService, image: PreparedImage) -> Pos
         selected_image_local_path=image.filename, selected_image_bytes=_image_size(image.filename))
 
 
+D03_EXPERIMENT_ID = "D-03-single-vs-thread"
+
+
+def d03_variant_for_slot(observed: datetime, enabled: bool) -> tuple[str | None, str | None]:
+    """Deterministically alternate single/control per day and morning/evening slot."""
+    if not enabled:
+        return None, None
+    slot = (observed.toordinal() + (0 if observed.hour < 14 else 1)) % 2
+    return D03_EXPERIMENT_ID, "single" if slot == 0 else "control"
+
+
+def collapse_to_single_block(blocks: tuple[str, ...], max_length: int) -> tuple[str, ...]:
+    """Merge a thread into its first block, keeping the closing question if it fits."""
+    if len(blocks) <= 1:
+        return blocks
+    first = blocks[0]
+    question = blocks[-1].split("\n\n")[-1].strip()
+    if question.endswith("?") and question not in first:
+        merged = f"{first}\n\n{question}"
+        if len(merged) <= max_length:
+            first = merged
+    return (first,)
+
+
+_CARD_HEADER = re.compile(r"^\s*[^\w\s]*\s*Tarihte Bugün\s*\([^)]*\)\s*", re.IGNORECASE)
+_TRAILING_HASHTAG = re.compile(r"\s*#tarih\s*$", re.IGNORECASE)
+HISTORY_CARD_FILENAME = "temp_card.png"
+
+
+def _strip_card_copy(text: str, drop_question: bool) -> str:
+    """Remove the trailing #tarih and (optionally) a closing question paragraph."""
+    text = _TRAILING_HASHTAG.sub("", text).strip()
+    paragraphs = [part.strip() for part in text.split("\n\n") if part.strip()]
+    if drop_question and paragraphs and paragraphs[-1].endswith("?"):
+        paragraphs.pop()
+    return _TRAILING_HASHTAG.sub("", "\n\n".join(paragraphs)).strip()
+
+
+def extract_card_fields(blocks: tuple[str, ...]) -> tuple[str, str | None]:
+    """Clean documentary copy for the card: (headline, optional context text)."""
+    first = _CARD_HEADER.sub("", blocks[0] if blocks else "", count=1)
+    # A lone paragraph that happens to be a question stays; a merged closing question is dropped.
+    headline = _strip_card_copy(first, drop_question="\n\n" in first.strip())
+    context = _strip_card_copy(blocks[1], drop_question=True) if len(blocks) >= 2 else ""
+    return headline, context or None
+
+
+async def _prepare_history_card(rewrite: EventRewrite, blocks: tuple[str, ...], raw_image: PreparedImage,
+                                observed: datetime) -> PreparedImage:
+    """Render the card for Telegram; host it on R2 for Threads when configured, else keep the raw URL."""
+    if not settings.ENABLE_HISTORY_CARD:
+        return raw_image
+    try:
+        candidate = rewrite.candidate
+        headline, context = extract_card_fields(blocks)
+        year = candidate.get("year")
+        data = HistoryCardData(
+            formatted_date=f"{observed.day}.{observed.month}" + (f".{year}" if year else ""),
+            event_year=int(year) if str(year).lstrip("-").isdigit() else None,
+            topic_category=str(candidate.get("_topic_category") or
+                               ContentService.classify_topic(str(candidate["text"]))),
+            headline=headline, context_text=context, photo_path=raw_image.filename,
+            reference_year=observed.year)
+        card_path = render_history_card(data, HISTORY_CARD_FILENAME)
+    except Exception as error:  # a rendering problem must never block publication
+        logger.warning("History card render failed ({}); using raw image", type(error).__name__)
+        return raw_image
+    if raw_image.filename and Path(raw_image.filename).resolve() != Path(card_path).resolve():
+        try:
+            Path(raw_image.filename).unlink(missing_ok=True)
+        except OSError as error:
+            logger.warning("Raw image cleanup failed ({})", type(error).__name__)
+    r2 = r2_config_from_settings(settings)
+    if r2:
+        digest = hashlib.sha256(headline.encode("utf-8")).hexdigest()[:8]
+        key = f"cards/{observed.strftime('%Y/%m/%d')}/{observed.strftime('%H%M%S')}-{digest}.png"
+        public_url = await upload_card_to_r2(card_path, key, r2)
+        if public_url:
+            return PreparedImage(public_url, str(card_path), f"history_card_r2:{raw_image.source}")
+    return PreparedImage(raw_image.url, str(card_path), f"history_card_local:{raw_image.source}")
+
+
 async def prepare_event(services: PreparationServices, history: HistoryRepository,
                         observed: datetime) -> PreparedEvent:
     """Prepare existing guarded content/media without making social publication calls."""
@@ -255,9 +341,16 @@ async def prepare_event(services: PreparationServices, history: HistoryRepositor
     image = PreparedImage(url, await services.image.download_image(url) if url else None, image_source)
     blocks = tuple(block if len(block) <= settings.MAX_THREAD_LENGTH else
         block[:settings.MAX_THREAD_LENGTH - 3] + "..." for block in rewrite.blocks)[:3]
+    # Render before D-03 collapses the thread so the card keeps the ARKA PLAN context block.
+    image = await _prepare_history_card(rewrite, blocks, image, observed)
+    exp_id, variant = d03_variant_for_slot(observed, settings.EXPERIMENT_D03_ENABLED)
+    if variant == "single":
+        blocks = collapse_to_single_block(blocks, settings.MAX_THREAD_LENGTH)
     threads = blocks
     metadata = _metadata(rewrite, services.ai, image)
     metadata = replace(metadata, published_text="\n\n".join(threads))
+    if exp_id is not None:
+        metadata = replace(metadata, experiment_id=exp_id, variant=variant)
     candidate = rewrite.candidate
     reservation = EventReservation(text=candidate["text"], category=candidate.get("_category"),
         legacy_tweet_id="RESERVED", topic_category=candidate.get("_topic_category") or

@@ -673,8 +673,12 @@ class AIService:
                         )
                         continue
                     context_part = " ".join(blocks[1:-1])
-                    question = choose_fallback_question(self.recent_published_texts, request.original_text, context_part)
-                    parts = self._assemble_source_bound_parts(emoji, blocks, request.formatted_date, question)
+                    question = choose_fallback_question(
+                        self.recent_published_texts, request.original_text, context_part, request.source_category,
+                    )
+                    parts = self._assemble_source_bound_parts(
+                        emoji, blocks, request.formatted_date, question, block_limit,
+                    )
                     if any(len(part) > block_limit for part in parts):
                         rejections.append("length")
                         continue
@@ -701,8 +705,14 @@ class AIService:
     @staticmethod
     def _build_source_bound_user_message(request: EventRewriteRequest, summary: str, rich_source: bool) -> str:
         year = f" ({request.year})" if request.year else ""
+        kind_line = ""
+        if request.source_category == "births":
+            kind_line = "Kaynak türü: doğum (metinde bu kişinin bugün doğduğunu açıkça belirt).\n"
+        elif request.source_category == "deaths":
+            kind_line = "Kaynak türü: ölüm (metinde bu kişinin bugün hayatını kaybettiğini açıkça belirt).\n"
         return (
             f"Kaynak olay: {request.original_text}{year}\n"
+            f"{kind_line}"
             f"Kaynak özeti: {summary or 'Sağlanmadı.'}\n"
             f"Kaynak zengin mi: {'evet' if rich_source else 'hayır'}"
         )
@@ -777,14 +787,18 @@ class AIService:
 
     @staticmethod
     def _assemble_source_bound_parts(
-        emoji: str, blocks: List[str], formatted_date: Optional[str], question: str,
+        emoji: str, blocks: List[str], formatted_date: Optional[str], question: str, block_limit: int = 500,
     ) -> List[str]:
         """Code owns the header, the #tarih tag and the closing question; the model's question is discarded."""
         body = list(blocks[:-1]) if len(blocks) > 1 else list(blocks)
         if not _TAG_TARIH.search(body[0]):
             body[0] = f"{body[0].rstrip()} #tarih"
         header = f"{emoji} Tarihte Bugün ({formatted_date})" if formatted_date else f"{emoji} Tarihte Bugün"
-        return [f"{header}\n\n{body[0]}", *body[1:], *([question] if question else [])]
+        rest = [re.sub(r"[ \t]{2,}", " ", _TAG_TARIH.sub("", block)).strip() for block in body[1:]]
+        parts = [f"{header}\n\n{body[0]}", *[block for block in rest if block]]
+        if question and len(parts[-1]) + 2 + len(question) <= block_limit:
+            parts[-1] = f"{parts[-1]}\n\n{question}"
+        return parts
 
     @staticmethod
     def _has_turkish_vocabulary(text: str) -> bool:

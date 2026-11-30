@@ -118,9 +118,9 @@ async def test_block_one_with_extra_third_sentence_over_limit_is_trimmed_and_acc
     assert len(parts[0]) <= 480
     assert SENTENCE_1 in parts[0]
     assert SENTENCE_3 not in parts[0]
-    assert parts[0].rstrip().endswith("#tarih")
+    assert parts[0].split("\n\n")[1].rstrip().endswith("#tarih")
 
-    body_after_header = parts[0].split("\n\n", 1)[1]
+    body_after_header = parts[0].split("\n\n")[1]
     body_without_tag = re.sub(r"\s*#tarih\b", "", body_after_header).strip()
     kept_sentences = complete_sentences(body_without_tag)
     assert kept_sentences

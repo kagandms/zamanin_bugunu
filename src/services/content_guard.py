@@ -28,6 +28,7 @@ class EventRewriteRequest:
     source_url: Optional[str] = None
     source_context: Optional[str] = None
     linked_titles: tuple[str, ...] = ()
+    source_category: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -341,12 +342,20 @@ def _unsupported_names(text: str, evidence: str) -> bool:
     return False
 
 
-def _unsupported_roots(text: str, evidence: str) -> set[str]:
+_CATEGORY_ALLOWED_WORDS: dict[str, frozenset[str]] = {
+    "births": frozenset({"dogdu", "bugun"}),
+    "deaths": frozenset({"hayatini", "kaybetti", "vefat", "oldu", "bugun"}),
+}
+
+
+def _unsupported_roots(text: str, evidence: str, category: Optional[str] = None) -> set[str]:
     """Distinct 5-letter roots of meaningful words that appear neither in the source nor in the allowlist."""
     evidence_words = _words(evidence)
+    category_words = _CATEGORY_ALLOWED_WORDS.get(category or "", frozenset())
     roots: set[str] = set()
     for word in _words(text):
-        if len(word) < 3 or word in _ALLOWED_EXACT_WORDS or word.startswith(_ALLOWED_WORD_PREFIXES):
+        if (len(word) < 3 or word in _ALLOWED_EXACT_WORDS or word in category_words
+                or word.startswith(_ALLOWED_WORD_PREFIXES)):
             continue
         if not _matches(word, evidence_words):
             roots.add(word[:5])
@@ -374,7 +383,7 @@ def rejection_detail(blocks: list[str], request: EventRewriteRequest) -> str:
     body = blocks[:-1] if len(blocks) > 1 else blocks
     text = "\n".join(body)
     numbers = sorted(_numbers_in(text) - _numbers_in(evidence))
-    roots = sorted(_unsupported_roots(text, evidence))
+    roots = sorted(_unsupported_roots(text, evidence, request.source_category))
     return f"numbers={numbers} roots={roots}"
 
 
@@ -410,7 +419,7 @@ def validate_source_bound_content(
         reasons.append("unsupported_number")
     if _unsupported_names(text, evidence):
         reasons.append("unsupported_name")
-    if len(_unsupported_roots(text, evidence)) > _MAX_UNSUPPORTED_ROOTS:
+    if len(_unsupported_roots(text, evidence, request.source_category)) > _MAX_UNSUPPORTED_ROOTS:
         reasons.append("unsupported_words")
     if unattributed_loaded_terms(text):
         reasons.append("loaded_term")

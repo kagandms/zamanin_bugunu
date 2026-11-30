@@ -40,7 +40,20 @@ class Settings(BaseSettings):
     TELEGRAM_MAX_CAPTION_LENGTH: int = 1024
     MAX_RETRIES: int = 3
     RETRY_DELAY: int = 5
-    
+
+    # Opt-in D-03 experiment: single-piece posts vs multi-part threads.
+    EXPERIMENT_D03_ENABLED: bool = False
+
+    # Deterministic "Tarih Dosyası" history card replaces the raw photo when enabled.
+    ENABLE_HISTORY_CARD: bool = True
+
+    # Optional Cloudflare R2 hosting so Threads can fetch the card by public HTTPS URL.
+    R2_ACCOUNT_ID: Optional[str] = None
+    R2_ACCESS_KEY_ID: Optional[str] = None
+    R2_SECRET_ACCESS_KEY: Optional[SecretStr] = None
+    R2_BUCKET_NAME: Optional[str] = None
+    R2_PUBLIC_BASE_URL: Optional[str] = None
+
     # Target Timezone
     TIMEZONE: str = "Europe/Istanbul"
 

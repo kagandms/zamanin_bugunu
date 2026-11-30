@@ -299,7 +299,10 @@ async def test_unprofiled_model_output_is_source_bound_and_not_fact_checked(
 
     assert parts[0].startswith("🏛️ Tarihte Bugün (16.03.1921)\n\n")
     assert "#tarih" in parts[0]
-    assert len(parts) == 2
+    assert len(parts) == 1
+    from src.services.structured_fallback import FALLBACK_QUESTIONS
+
+    assert parts[0].split("\n\n")[-1] in FALLBACK_QUESTIONS
     assert service.last_generation_type == "ai_source_bound"
     assert service.last_source_fact_status == "not_checked"
     assert service.prompt_version.startswith("event-rewrite-v5+")

@@ -57,8 +57,9 @@ def test_model_question_is_discarded_and_a_bank_question_is_appended() -> None:
     parts = AIService._assemble_source_bound_parts("⚔️", blocks, "8.11.1923", "Bu olayı bugün nasıl okuyorsunuz?")
 
     assert parts[0].startswith("⚔️ Tarihte Bugün (8.11.1923)\n\nAdolf Hitler")
-    assert parts[0].rstrip().endswith("#tarih")
-    assert parts[-1] == "Bu olayı bugün nasıl okuyorsunuz?"
+    assert "#tarih" in parts[0]
+    assert len(parts) == 1  # the question is merged into the last block, never a block of its own
+    assert parts[-1].endswith("\n\nBu olayı bugün nasıl okuyorsunuz?")
     assert all("duymuş muydunuz" not in part for part in parts)
 
 
@@ -100,6 +101,6 @@ async def test_ai_path_output_ends_with_a_bank_question(monkeypatch: pytest.Monk
 
     parts, _, _ = await service.rewrite_event_safe(request)
 
-    assert parts[-1] in FALLBACK_QUESTIONS
+    assert parts[-1].split("\n\n")[-1] in FALLBACK_QUESTIONS
     assert all("Modelin" not in part for part in parts)
     assert service.last_generation_type == "ai_source_bound"
