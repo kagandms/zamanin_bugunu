@@ -88,6 +88,9 @@ def _safe_graph_error_details(response: httpx.Response) -> str:
     return json.dumps(details, ensure_ascii=False, sort_keys=True)
 
 
+_INLINE_TARIH_TAG = re.compile(r"[ \t]*#tarih\b", re.IGNORECASE)
+
+
 class ThreadsService:
     def __init__(self) -> None:
         if settings.THREADS_ACCESS_TOKEN is None or settings.THREADS_USER_ID is None:
@@ -300,12 +303,17 @@ class ThreadsService:
     def _build_container_payload(
         self, text: str, parent_id: Optional[str], image_url: Optional[str]
     ) -> dict[str, str]:
-        payload = {"media_type": "IMAGE" if image_url else "TEXT", "text": text,
+        has_tarih_tag = bool(_INLINE_TARIH_TAG.search(text))
+        clean_text = _INLINE_TARIH_TAG.sub("", text)
+        clean_text = re.sub(r"[ \t]+\n", "\n", clean_text).strip()
+        payload = {"media_type": "IMAGE" if image_url else "TEXT", "text": clean_text,
                    "access_token": self.access_token}
         if parent_id:
             payload["reply_to_id"] = parent_id
         if image_url:
             payload["image_url"] = image_url
+        if parent_id is None and has_tarih_tag:
+            payload["topic_tag"] = "Tarih"
         return payload
 
     async def _create_container(self, payload: dict[str, str]) -> tuple[Optional[str], Optional[str]]:

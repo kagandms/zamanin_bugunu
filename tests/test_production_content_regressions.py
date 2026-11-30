@@ -177,3 +177,37 @@ def test_select_best_event_skips_excluded_births() -> None:
 
 def test_select_best_event_falls_back_when_only_excluded_births() -> None:
     assert _select(ContentService(), [_GOKHAN, _HOWE]) in (_GOKHAN, _HOWE)
+
+
+# --- Threads inline #tarih handling: strip from text, attach topic_tag on main posts only ---
+from src.services.threads_service import ThreadsService
+
+_TARIH_MAIN = "Bir kasım günü olay gerçekleşti. #tarih\n\nSoru?"
+
+
+def _threads_payload(text: str, parent_id: str | None) -> dict[str, str]:
+    service = ThreadsService.__new__(ThreadsService)
+    service.access_token = "test-token"
+    return service._build_container_payload(text, parent_id, None)
+
+
+def test_threads_main_post_strips_tarih_and_sets_topic_tag() -> None:
+    payload = _threads_payload(_TARIH_MAIN, None)
+    assert payload["text"] == "Bir kasım günü olay gerçekleşti.\n\nSoru?"
+    assert "tarih" not in payload["text"].lower()
+    assert payload["topic_tag"] == "Tarih"
+
+
+def test_threads_reply_strips_tarih_without_topic_tag() -> None:
+    payload = _threads_payload(_TARIH_MAIN, "123")
+    assert payload["text"] == "Bir kasım günü olay gerçekleşti.\n\nSoru?"
+    assert "#tarih" not in payload["text"]
+    assert payload["reply_to_id"] == "123"
+    assert "topic_tag" not in payload
+
+
+def test_threads_main_post_without_tarih_is_unchanged() -> None:
+    text = "Bir kasım günü olay gerçekleşti.\n\nSoru?"
+    payload = _threads_payload(text, None)
+    assert payload["text"] == text
+    assert "topic_tag" not in payload
