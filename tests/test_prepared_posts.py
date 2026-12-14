@@ -118,7 +118,8 @@ def test_repository_file_is_valid_and_has_one_record_per_slot() -> None:
     assert split_by_slot(posts, datetime(2026, 12, 16, 3, 0, tzinfo=ISTANBUL)) == (None, [])
 
 
-@pytest.mark.parametrize(("url", "allowed"), [(IMAGE, True), ("https://example.com/x.jpg", False),
+@pytest.mark.parametrize(("url", "allowed"), [(IMAGE, True), ("https://thumb.wikimedia.org/x.jpg", True),
+                                              ("https://example.com/x.jpg", False),
                                               ("http://upload.wikimedia.org/x.jpg", False)])
 def test_prepared_picture_must_be_on_wikimedia(url: str, allowed: bool) -> None:
     rewrite = preparation.EventRewrite(_candidate(), (), None, None, url)

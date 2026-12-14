@@ -20,7 +20,7 @@ from src.services.content_guard import (
 PREPARED_POSTS_PATH = Path(__file__).resolve().parent.parent / "prepared" / "posts.json"
 MAX_HEADLINE_CHARS = 200  # longer texts are cut with "…" on the history card
 MAX_CONTEXT_CHARS = 260
-IMAGE_HOST = "upload.wikimedia.org"
+IMAGE_HOSTS = frozenset({"upload.wikimedia.org", "thumb.wikimedia.org"})
 
 
 @dataclass(frozen=True)
@@ -99,4 +99,4 @@ def prepared_problem(post: PreparedPost, request: EventRewriteRequest, candidate
 
 
 def is_image_host(url: str | None) -> bool:
-    return bool(url) and urlsplit(url).scheme == "https" and urlsplit(url).hostname == IMAGE_HOST
+    return bool(url) and urlsplit(url).scheme == "https" and urlsplit(url).hostname in IMAGE_HOSTS
