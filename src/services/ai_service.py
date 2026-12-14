@@ -129,6 +129,8 @@ GEMINI_TIMEOUT_SECONDS = 40.0
 GEMINI_BUDGET_WEIGHT = 2.0  # Gemini gets twice an OpenRouter model's share of the time budget
 FREE_RATE_LIMIT_RETRIES = 2  # 429 retries per OpenRouter free model; Gemini keeps retrying within its share
 OVERLOAD_RETRIES = 1  # one backoff-and-retry on HTTP 503 before the cascade moves on
+# Rejections a model can fix when told what was wrong; it gets one rewrite, checked by the same guard.
+CORRECTABLE_REASONS = frozenset({"unsupported_words", "copied_source"})
 
 SOURCE_BOUND_SYSTEM_PROMPT = """Sen Türkçe tarih içeriği yazan bir editörsün. Okuyucu: Türkiye'de tarihe meraklı, 25-55 yaş arası yetişkinler.
 
@@ -643,34 +645,30 @@ class AIService:
                 try:
                     share = provider_budget_seconds(provider, cascade)
                     deadline = min(time.monotonic() + share, started + SOURCE_BOUND_TIME_BUDGET_SECONDS)
-                    status, raw_text, responded_model = await self._call_with_backoff(
-                        client, provider, model, messages, base, deadline, label,
-                    )
-                    if status != 200:
-                        logger.warning(f"{label} Model ({model}) returned HTTP {status}: {self.last_error_message}")
-                        rejections.append("rate_limited" if status == 429 else "http_error")
-                        continue
-                    if not raw_text:
-                        rejections.append("empty_response")
-                        continue
-                    content = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
-                    if self._detect_prompt_leak(content):
-                        rejections.append("prompt_leak")
-                        continue
-                    content = self._clean_meta_text(content)
-                    emoji_line_present, emoji, blocks, image_prompt = self._parse_source_bound_response(content)
-                    blocks = self._trim_overlong_blocks(blocks, emoji, request.formatted_date, block_limit)
-                    reasons = list(validate_source_bound_content(
-                        blocks, request, emoji_line_present, max_block_chars=block_limit,
-                        summary_present=bool(summary),
-                    ))
-                    if not self._has_turkish_vocabulary("\n".join(blocks)):
-                        reasons.append("language")
+                    conversation = messages
+                    for correction in (False, True):
+                        status, raw_text, responded_model = await self._call_with_backoff(
+                            client, provider, model, conversation, base, deadline, label,
+                        )
+                        if status != 200:
+                            logger.warning(f"{label} Model ({model}) returned HTTP {status}: {self.last_error_message}")
+                            reasons = ["rate_limited" if status == 429 else "http_error"]
+                            break
+                        if not raw_text:
+                            reasons = ["empty_response"]
+                            break
+                        reasons, emoji, blocks, image_prompt = self._check_source_bound(raw_text, request, block_limit, summary)
+                        if not reasons:
+                            break
+                        detail = rejection_detail(blocks, request)
+                        logger.warning(f"{label} Model ({model}) rejected: {','.join(reasons)} {detail}")
+                        if correction or not set(reasons) <= CORRECTABLE_REASONS or time.monotonic() >= deadline:
+                            break
+                        rejections.extend(reasons)
+                        conversation = [*messages, {"role": "assistant", "content": raw_text},
+                                        {"role": "user", "content": self._correction_request(reasons, detail)}]
                     if reasons:
                         rejections.extend(reasons)
-                        logger.warning(
-                            f"{label} Model ({model}) rejected: {','.join(reasons)} {rejection_detail(blocks, request)}"
-                        )
                         continue
                     parts = self._assemble_source_bound_parts(emoji, blocks, request.formatted_date)
                     if any(len(part) > block_limit for part in parts):
@@ -695,6 +693,32 @@ class AIService:
         self.last_validation_reason = unique_reasons
         logger.error(f"Source-bound generation failed after {len(cascade)} attempts: {unique_reasons}")
         raise RuntimeError(unique_reasons)
+
+    def _check_source_bound(
+        self, raw_text: str, request: EventRewriteRequest, block_limit: int, summary: str,
+    ) -> Tuple[List[str], str, List[str], Optional[str]]:
+        """Parse one model reply and run every guard on it; an empty reason list means it may be published."""
+        content = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
+        if self._detect_prompt_leak(content):
+            return ["prompt_leak"], DEFAULT_EMOJI, [], None
+        content = self._clean_meta_text(content)
+        emoji_line_present, emoji, blocks, image_prompt = self._parse_source_bound_response(content)
+        blocks = self._trim_overlong_blocks(blocks, emoji, request.formatted_date, block_limit)
+        reasons = list(validate_source_bound_content(
+            blocks, request, emoji_line_present, max_block_chars=block_limit, summary_present=bool(summary),
+        ))
+        if not self._has_turkish_vocabulary("\n".join(blocks)):
+            reasons.append("language")
+        return reasons, emoji, blocks, image_prompt
+
+    @staticmethod
+    def _correction_request(reasons: List[str], detail: str) -> str:
+        problems = []
+        if "unsupported_words" in reasons:
+            problems.append(f"Kaynakta olmayan sözcükler kullandın (kök listesi: {detail.split('roots=')[-1]}).")
+        if "copied_source" in reasons:
+            problems.append("İkinci bölüm kaynak cümlesinin kopyası; sözcük sırasını ve cümle yapısını değiştir.")
+        return f"{' '.join(problems)} Aynı biçimde yeniden yaz; yalnızca kaynaktaki sözcükleri kullan."
 
     @staticmethod
     def _build_source_bound_user_message(request: EventRewriteRequest, summary: str, rich_source: bool) -> str:

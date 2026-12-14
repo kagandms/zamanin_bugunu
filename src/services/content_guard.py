@@ -248,6 +248,7 @@ LOADED_TERM_ROOTS: tuple[str, ...] = (
 _LOADED_EXEMPT_WORDS = {"kahramanmaras"}
 _QUOTED_SPAN = re.compile(r'["“„«][^"“”„«»]{2,}["”»]')
 _COPY_SHARE = 0.6  # a body block this much a consecutive run of one source sentence counts as a copy
+_APOSTROPHE_SUFFIX = re.compile(r"(?<=\w)['’]\w+")
 _NUMBER_PATTERN = re.compile(r"\d+(?:[.,]\d+)*")
 _WORD_PATTERN = re.compile(r"[^\W\d_]+")
 _SENTENCE_BREAK = re.compile(r"[.!?\n:;]+")
@@ -351,6 +352,7 @@ _CATEGORY_ALLOWED_WORDS: dict[str, frozenset[str]] = {
 def _unsupported_roots(text: str, evidence: str, category: Optional[str] = None) -> set[str]:
     """Distinct 5-letter roots of meaningful words that appear neither in the source nor in the allowlist."""
     evidence_words = _words(evidence)
+    text = _APOSTROPHE_SUFFIX.sub("", text)  # "Ankara'daki": the suffix is not a word of its own
     category_words = _CATEGORY_ALLOWED_WORDS.get(category or "", frozenset())
     roots: set[str] = set()
     for word in _words(text):
