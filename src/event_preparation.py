@@ -92,6 +92,15 @@ def _rewrite_request(candidate: dict[str, object], observed: datetime) -> EventR
                    source_context=source.context) if source else request
 
 
+def _repeats_recent_event(candidate: dict[str, object], recent: list[tuple[str, int | None]]) -> bool:
+    """Same source page and year as a post of the last days: the same event under another sentence."""
+    year = str(candidate.get("year"))
+    titles = {source.title.replace("_", " ").casefold() for source in
+              (select_event_summary(candidate), select_event_source(candidate)) if source}
+    return any(title.casefold() in titles and (recent_year is None or str(recent_year) == year)
+               for title, recent_year in recent)
+
+
 def _selection_stop_reason(candidates: list[dict[str, object]], used_texts: list[str]) -> tuple[str, int]:
     used_count = sum(1 for item in candidates if item.get("text") in used_texts)
     if not candidates:
@@ -107,6 +116,10 @@ async def _select_event(services: PreparationServices, history: HistoryRepositor
     used_texts = list(await history.get_todays_posts())
     services.ai.recent_published_texts = list(await history.get_recent_published_texts())
     services.content.recent_topics = list(await history.get_recent_topic_titles(days=7))
+    fresh = [item for item in candidates if not _repeats_recent_event(item, services.content.recent_topics)]
+    if len(fresh) < len(candidates):
+        logger.info("Event candidates dropped reason=recent_repeat count={}", len(candidates) - len(fresh))
+    candidates = fresh
     for attempt in range(5):
         candidate = await services.content.select_best_event(candidates, used_texts)
         if not candidate:
