@@ -29,6 +29,8 @@ def test_person_pages_are_recognised(page: dict[str, object]) -> None:
     _page("1995'te Bosna Savaşı'nı sona erdiren barış antlaşması"),
     _page("Doğu Roma ve Osmanlı imparatorluklarının başkenti"),
     _page(None, "Hırvatistan Savaşı, 1991-1995 yılları arasında yaşanan savaştır."),
+    _page("II. Abdülhamid padişah iken ilan edilen anayasal dönem"),
+    _page("Türk halterci"),
 ])
 def test_places_and_events_are_not_person_pages(page: dict[str, object]) -> None:
     assert not is_person_page(page)

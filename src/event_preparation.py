@@ -240,7 +240,7 @@ def _used_source_sentences(request: EventRewriteRequest, generation_type: str) -
 # Conflict and politics events never use a flag, emblem, leader portrait or poster as the picture:
 # a single side's symbol would take that side in a post that tells both sides' story.
 CONFLICT_TOPICS = ("SAVAS_ASKERI", "SIYASET")
-BLOCKED_IMAGE_KEYS = ("flag_of", "coat_of_arms", "emblem", "portrait", "poster", "propaganda")
+BLOCKED_IMAGE_KEYS = ("flag_of", "coat_of_arms", "emblem", "logo", "portrait", "poster", "propaganda")
 _IMAGE_FIELDS = (("thumbnail", "wikipedia_thumbnail"), ("originalimage", "wikipedia_original"))
 
 
@@ -249,22 +249,23 @@ def is_blocked_image(url: str) -> bool:
     return any(key in lowered for key in BLOCKED_IMAGE_KEYS)
 
 
-_LEADER_ROLE = re.compile(
-    r"\b(?:siyasetçi|politikacı|devlet adamı|devlet başkanı|cumhurbaşkanı|başbakan|bakanı?|padişah[ıi]?|sultan[ıi]?|"
-    r"kral[ıi]?|kraliçe(?:si)?|imparator(?:u|içe|içesi)?|general[i]?|mareşal[i]?|amiral[i]?|komutan[ıi]?|subay[ıi]?|"
-    r"asker|lider[i]?|diktatör[ü]?|hükümdar[ıi]?|şah[ıi]?|halife(?:si)?|sadrazam[ıi]?|paşa|diplomat|devrimci)\b",
-    re.IGNORECASE,
+_ROLE_WORDS = (
+    r"(?:siyasetçi|politikacı|devlet adamı|cumhurbaşkanı?|başkanı?|başbakan[ıi]?|bakanı?|padişah[ıi]?|sultan[ıi]?|kral[ıi]?|"
+    r"kraliçe(?:si)?|imparator(?:u|içe|içesi)?|general[i]?|mareşal[i]?|amiral[i]?|komutan[ıi]?|subay[ıi]?|asker|"
+    r"lider[i]?|diktatör[ü]?|hükümdar[ıi]?|şah[ıi]?|halife(?:si)?|sadrazam[ıi]?|paşa|diplomat|devrimci)"
 )
+_DESCRIBED_LEADER = re.compile(rf"\b{_ROLE_WORDS}\W*$", re.IGNORECASE)  # "Bosnalı siyasetçi", not "... başkenti"
+_NAMED_ROLE = re.compile(rf"\b{_ROLE_WORDS}\b", re.IGNORECASE)
 _LIFE_DATES = re.compile(r"\((?:d|ö)\.\s")
-_LIFE_RANGE = re.compile(r"\(\s*\d{4}\s*[–-]\s*\d{4}\s*\)")
 
 
 def is_person_page(page: dict[str, object]) -> bool:
-    """True when a linked page is about a single leader or other person, so its picture shows one side."""
-    description = str(page.get("description") or "")
+    """True when a linked page is about a single leader, so its picture shows one side."""
+    description = re.sub(r"\([^)]*\)", "", str(page.get("description") or "")).strip()
+    if description:
+        return bool(_DESCRIBED_LEADER.search(description))
     opening = str(page.get("extract") or "")[:200]
-    return bool(_LEADER_ROLE.search(description or opening.split(". ")[0])
-                or _LIFE_RANGE.search(description) or _LIFE_DATES.search(f"{description} {opening}"))
+    return bool(_LIFE_DATES.search(opening) or _NAMED_ROLE.search(opening.split(". ")[0]))
 
 
 def _neutral_image(candidate: dict[str, object]) -> tuple[str, str] | None:
