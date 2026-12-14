@@ -1,4 +1,4 @@
-"""Brief #2: neutral wording, question choice and copied-source rejection, shown on the Şuşa 2020 source text.
+"""Brief #2: neutral wording, no closing question and copied-source rejection, shown on the Şuşa 2020 source text.
 
 Offline: scripted model outputs only, no API calls.
 """
@@ -9,10 +9,7 @@ import pytest
 from src.event_preparation import _rewrite_rejection
 from src.services.ai_service import SOURCE_BOUND_FEW_SHOT, AIService
 from src.services.content_guard import EventRewriteRequest, unattributed_loaded_terms, validate_source_bound_content
-from src.services.structured_fallback import (
-    DETAIL_QUESTION, GENERAL_QUESTIONS, OPEN_QUESTIONS, best_overlap_sentence, choose_fallback_question,
-    question_bank,
-)
+from src.services.structured_fallback import best_overlap_sentence
 
 SUSA_EVENT = ("İkinci Dağlık Karabağ Savaşı'nda Azerbaycan güçleri Şuşa şehrini Ermeni işgalinden kurtardı. "
               "Bu tarih daha sonra Zafer Bayramı ilan edildi.")
@@ -98,29 +95,8 @@ def test_event_selection_skips_a_fallback_that_carries_a_loaded_event_sentence()
     assert _rewrite_rejection({"pages": []}, neutral_blocks, fallback) is None
 
 
-@pytest.mark.parametrize("context", ["", "Çatışmalar bir süre devam etti."])
-def test_detail_question_is_not_offered_without_a_concrete_detail(context: str) -> None:
-    assert DETAIL_QUESTION not in question_bank(SUSA_EVENT, context)
-    assert choose_fallback_question([], SUSA_EVENT, context) != DETAIL_QUESTION
-
-
-def test_detail_question_is_offered_for_a_number_or_name_and_rotates_in() -> None:
-    context = "Çatışmalar 44 gün sürdü."
-    all_general = [f"Metin. {question}" for question in GENERAL_QUESTIONS]
-
-    assert DETAIL_QUESTION in question_bank(SUSA_EVENT, context)
-    assert choose_fallback_question(all_general, SUSA_EVENT, context) == DETAIL_QUESTION
-
-
-def test_conflict_and_politics_events_get_no_opinion_questions() -> None:
-    bank = question_bank(SUSA_EVENT, "Çatışmalar 44 gün sürdü.")
-
-    assert not set(OPEN_QUESTIONS) & set(bank)
-    assert set(OPEN_QUESTIONS) & set(question_bank("Montana ABD'nin 41. eyaleti oldu.", ""))
-
-
 @pytest.mark.asyncio
-async def test_ai_path_uses_a_general_question_when_the_second_part_has_no_detail(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_ai_path_publishes_no_closing_question(monkeypatch: pytest.MonkeyPatch) -> None:
     import src.services.ai_service as module
     from src.core.config import Settings
 
@@ -154,6 +130,4 @@ async def test_ai_path_uses_a_general_question_when_the_second_part_has_no_detai
 
     parts, _, _ = await AIService().rewrite_event_safe(request)
 
-    question = parts[-1].rsplit("\n\n", 1)[1]
-    assert question in GENERAL_QUESTIONS
-    assert question != DETAIL_QUESTION
+    assert all("?" not in part for part in parts)

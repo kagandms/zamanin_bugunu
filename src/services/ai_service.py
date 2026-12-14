@@ -8,6 +8,7 @@ from src.services.content_guard import (
     CONTENT_GUARD_VERSION,
     SOURCE_RICH_MIN_CHARS,
     EventRewriteRequest,
+    body_blocks,
     get_source_fact_status,
     rejection_detail,
     get_relevant_source_sentences,
@@ -18,7 +19,7 @@ from src.services.content_guard import (
     validate_source_bound_content,
 )
 from src.services.source_context import complete_sentences
-from src.services.structured_fallback import build_structured_parts, choose_fallback_question
+from src.services.structured_fallback import build_structured_parts
 from src.utils.text_utils import (
     clean_twitter_text,
     sanitize_http_header_value,
@@ -227,7 +228,6 @@ class AIService:
         self.last_source_url: Optional[str] = None
         self.last_used_source_sentence: Optional[str] = None
         self.last_error_message: str = ""
-        self.recent_published_texts: list[str] = []
         self.prompt_version = PROMPT_VERSION_PROFILED
         self.url = "https://openrouter.ai/api/v1/chat/completions"
         header_title = sanitize_http_header_value(settings.APP_NAME)
@@ -672,13 +672,7 @@ class AIService:
                             f"{label} Model ({model}) rejected: {','.join(reasons)} {rejection_detail(blocks, request)}"
                         )
                         continue
-                    context_part = " ".join(blocks[1:-1])
-                    question = choose_fallback_question(
-                        self.recent_published_texts, request.original_text, context_part, request.source_category,
-                    )
-                    parts = self._assemble_source_bound_parts(
-                        emoji, blocks, request.formatted_date, question, block_limit,
-                    )
+                    parts = self._assemble_source_bound_parts(emoji, blocks, request.formatted_date)
                     if any(len(part) > block_limit for part in parts):
                         rejections.append("length")
                         continue
@@ -758,7 +752,7 @@ class AIService:
         header = f"{emoji} Tarihte Bugün ({formatted_date})" if formatted_date else f"{emoji} Tarihte Bugün"
         header_overhead = len(header) + 2  # "\n\n"
         trimmed_blocks = list(blocks)
-        for index, block in enumerate(blocks[:-1]):
+        for index, block in enumerate(body_blocks(blocks)):
             def _assembled_len(text: str, is_first: bool = index == 0) -> int:
                 if not is_first:
                     return len(text)
@@ -786,19 +780,14 @@ class AIService:
         return trimmed_blocks
 
     @staticmethod
-    def _assemble_source_bound_parts(
-        emoji: str, blocks: List[str], formatted_date: Optional[str], question: str, block_limit: int = 500,
-    ) -> List[str]:
-        """Code owns the header, the #tarih tag and the closing question; the model's question is discarded."""
-        body = list(blocks[:-1]) if len(blocks) > 1 else list(blocks)
+    def _assemble_source_bound_parts(emoji: str, blocks: List[str], formatted_date: Optional[str]) -> List[str]:
+        """Code owns the header and the #tarih tag; the model's closing question is discarded."""
+        body = body_blocks(blocks)
         if not _TAG_TARIH.search(body[0]):
             body[0] = f"{body[0].rstrip()} #tarih"
         header = f"{emoji} Tarihte Bugün ({formatted_date})" if formatted_date else f"{emoji} Tarihte Bugün"
         rest = [re.sub(r"[ \t]{2,}", " ", _TAG_TARIH.sub("", block)).strip() for block in body[1:]]
-        parts = [f"{header}\n\n{body[0]}", *[block for block in rest if block]]
-        if question and len(parts[-1]) + 2 + len(question) <= block_limit:
-            parts[-1] = f"{parts[-1]}\n\n{question}"
-        return parts
+        return [f"{header}\n\n{body[0]}", *[block for block in rest if block]]
 
     @staticmethod
     def _has_turkish_vocabulary(text: str) -> bool:
@@ -814,7 +803,7 @@ class AIService:
             "sayı, tarih, alıntı, neden veya taraf ekleme. "
             "Bir cepheye ait sonucu savaşın tamamına genelleme. Çarpıcı ama karşı iddia uydurmayan bir anlatım kullan. "
             "İlk bölüm olayı kısa ve doğru anlatsın. İkinci bölümü yalnız kaynakta veya doğrulanmış olgularda bulunan tarihsel bağlam veya sonuç "
-            "ekliyorsa üret; gerekirse doğal bir soru ekle. Kaynakta neyin bulunmadığına veya tarih başlığının kaynağına "
+            "ekliyorsa üret; kapanış sorusu ekleme. Kaynakta neyin bulunmadığına veya tarih başlığının kaynağına "
             "ilişkin açıklama yapma; tarih başlığı uygulama tarafından olay listesinden sağlanır ve bağlantılı sayfa özetiyle "
             "aynı kanıt değildir. Tarihi sembolik olarak niteleme. Genel takip çağrısı veya başka bir tanıtım metnini ayrı bölüm yapma. Bölümleri --- ile ayır; "
             "HTML veya açıklama ekleme. GORSEL_PROMPT yalnız kaynakça desteklenen görsel ayrıntılarını içerebilir.\n"
@@ -916,7 +905,7 @@ class AIService:
         self.last_source_id = request.source_title
         self.last_source_url = request.source_url
         parts, used_sentence = build_structured_parts(
-            request, self.recent_published_texts, DEFAULT_EMOJI, settings.MAX_THREAD_LENGTH - 20,
+            request, DEFAULT_EMOJI, settings.MAX_THREAD_LENGTH - 20,
         )
         self.last_generation_type = f"source_fallback:{reason}:structured"
         self.last_used_source_sentence = used_sentence

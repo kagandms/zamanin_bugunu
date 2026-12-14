@@ -91,10 +91,8 @@ async def test_unprofiled_fallback_uses_only_the_original_event_without_context(
 
     parts, _, _ = await service.rewrite_event_safe(request)
 
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
     assert len(parts) == 1
-    assert any(parts[0].endswith(f"Bir karar alındı. #tarih\n\n{question}") for question in FALLBACK_QUESTIONS)
+    assert parts[0].endswith("Bir karar alındı. #tarih")
     assert "Bu paylaşımda" not in parts[0]
     assert service.last_generation_type.endswith(":structured")
     assert service.last_source_fact_status == "not_checked"
@@ -157,10 +155,6 @@ async def test_generic_follow_call_is_not_a_second_threads_part() -> None:
             return None
 
     class History:
-        @staticmethod
-        async def get_recent_published_texts() -> list[str]:
-            return []
-
         @staticmethod
         async def get_recent_topic_titles(days: int = 7) -> list[tuple[str, int | None]]:
             return []

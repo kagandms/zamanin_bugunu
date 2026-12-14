@@ -107,9 +107,7 @@ async def test_profileless_event_uses_model_output_with_code_owned_header_and_ta
 
     assert parts[0].startswith("🏛️ Tarihte Bugün (20.10.1921)\n\n")
     assert parts[0].split("\n\n")[1].rstrip().endswith("#tarih")
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
-    assert parts[0].split("\n\n")[-1] in FALLBACK_QUESTIONS and parts[0].split("\n\n")[-1] != GOOD_QUESTION
+    assert all("?" not in part for part in parts)
     assert len(parts) == 1
     assert service.last_generation_type == "ai_source_bound"
     assert service.last_source_fact_status == "not_checked"
@@ -167,12 +165,9 @@ def test_unsupported_name_is_rejected() -> None:
     assert reasons == ("unsupported_name",)
 
 
-def test_question_must_end_the_output_and_format_is_checked() -> None:
-    reasons = validate_source_bound_content(
-        [GOOD_BLOCK_ONE, "Bu olayı daha önce duymuş muydunuz."], _request(), True, 480,
-    )
-
-    assert "format" in reasons
+def test_closing_question_is_optional_but_extra_blocks_are_a_format_rejection() -> None:
+    assert "format" not in validate_source_bound_content([GOOD_BLOCK_ONE], _request(), True, 480)
+    assert "format" in validate_source_bound_content([GOOD_BLOCK_ONE] * 3, _request(), True, 480)
 
 
 def test_missing_emoji_line_is_a_format_rejection() -> None:
@@ -357,8 +352,6 @@ async def test_few_shot_pairs_precede_the_real_request(monkeypatch: pytest.Monke
 
 @pytest.mark.asyncio
 async def test_all_models_failing_gives_code_built_fallback_without_model_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
     bad = _body("Ankara Antlaşması 1923 yılında imzalandı ve masaya bir karar getirdi.", GOOD_QUESTION)
     _use_fake_models(monkeypatch, [bad, bad])
     service = AIService()
@@ -366,22 +359,11 @@ async def test_all_models_failing_gives_code_built_fallback_without_model_text(m
     parts, _, _ = await service.rewrite_event_safe(_request())
 
     assert parts[0] == "🕊️ Tarihte Bugün (20.10.1921)\n\nAnkara Antlaşması imzalandı. #tarih"
-    summary, question = parts[1].rsplit("\n\n", 1)
-    assert summary == "Ankara Antlaşması, 1921'de TBMM ile Fransa arasında imzalandı."
-    assert question in FALLBACK_QUESTIONS
+    assert parts[1] == "Ankara Antlaşması, 1921'de TBMM ile Fransa arasında imzalandı."
     assert "1923" not in "\n".join(parts)
     assert "masaya" not in "\n".join(parts)
     assert service.last_generation_type.startswith("source_fallback:unsupported_number")
     assert service.last_generation_type.endswith(":structured")
-
-
-def test_fallback_question_bank_has_at_least_five_questions_and_avoids_recent_repeats() -> None:
-    from src.services.structured_fallback import FALLBACK_QUESTIONS, choose_fallback_question
-
-    assert len(FALLBACK_QUESTIONS) >= 5
-    first = choose_fallback_question([])
-    second = choose_fallback_question([f"Bir metin. {first}"])
-    assert second != first
 
 
 def test_gemini_is_skipped_when_key_is_absent() -> None:
@@ -419,20 +401,6 @@ async def test_gemini_is_first_when_configured_and_key_stays_out_of_url_and_body
     assert service.last_generation_model == "scripted-gemini"
     assert service.last_generation_type == "ai_source_bound"
     assert payloads[0]["systemInstruction"]["parts"][0]["text"].startswith("Sen Türkçe")
-
-
-def test_fallback_questions_cover_event_and_person_kinds_with_rotation() -> None:
-    from src.services.structured_fallback import (
-        EVENT_QUESTIONS, FALLBACK_QUESTIONS, PERSON_QUESTIONS, choose_fallback_question, event_kind,
-    )
-
-    assert len(FALLBACK_QUESTIONS) >= 8
-    assert event_kind("Kâzım Koyuncu, Türk müzisyen (ö. 2005)") == "person"
-    assert event_kind("Türk ordusu, Gümrü'yü ele geçirdi.") == "event"
-    assert choose_fallback_question([], "Kâzım Koyuncu, Türk müzisyen (ö. 2005)") in PERSON_QUESTIONS
-    first = choose_fallback_question([], "Türk ordusu, Gümrü'yü ele geçirdi.")
-    assert first in EVENT_QUESTIONS
-    assert choose_fallback_question([f"Metin. {first}"], "Türk ordusu, Gümrü'yü ele geçirdi.") != first
 
 
 def test_summary_sentence_that_repeats_the_event_is_dropped() -> None:

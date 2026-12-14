@@ -11,7 +11,7 @@ from src.services.source_context import (
 )
 
 
-CONTENT_GUARD_VERSION = "fact-guard-v7"
+CONTENT_GUARD_VERSION = "fact-guard-v8"
 SOURCE_RICH_MIN_CHARS = 200
 KARS_SOURCE_URL = "https://kutuphane.ttk.gov.tr/details?id=541556&materialType=NE&query=G%C3%BCrcistan+_+T%C3%BCrkiye."
 KARS_SCOPE_SOURCE_URL = "https://ttk.gov.tr/istiklal-harbi/"
@@ -362,25 +362,31 @@ def _unsupported_roots(text: str, evidence: str, category: Optional[str] = None)
     return roots
 
 
+def body_blocks(blocks: list[str]) -> list[str]:
+    """The model's blocks without its trailing question: a closing question is never published."""
+    if len(blocks) > 1 and blocks[-1].rstrip().endswith("?"):
+        return blocks[:-1]
+    return list(blocks)
+
+
 def _format_problem(blocks: list[str], emoji_line_present: bool, summary_present: bool) -> bool:
     if not emoji_line_present:
         return True
+    body = body_blocks(blocks)
     if summary_present:
-        if not 2 <= len(blocks) <= 3:
+        if not 1 <= len(body) <= 2:
             return True
     else:
-        # Without a source summary the model may only restate the event in 1-2 sentences plus a question.
-        if len(blocks) != 2 or len([x for x in _SENTENCE_BREAK.split(blocks[0]) if x.strip()]) > 2:
+        # Without a source summary the model may only restate the event in 1-2 sentences.
+        if len(body) != 1 or len([x for x in _SENTENCE_BREAK.split(body[0]) if x.strip()]) > 2:
             return True
-    if any(len(block.strip()) < 20 for block in blocks):
-        return True
-    return not normalize_fact_text(blocks[-1].rstrip()).endswith("?")
+    return any(len(block.strip()) < 20 for block in body)
 
 
 def rejection_detail(blocks: list[str], request: EventRewriteRequest) -> str:
     """Words and numbers the guard could not find in the source; for logs only (model output, no secrets)."""
     evidence = _source_evidence_text(request)
-    body = blocks[:-1] if len(blocks) > 1 else blocks
+    body = body_blocks(blocks)
     text = "\n".join(body)
     numbers = sorted(_numbers_in(text) - _numbers_in(evidence))
     roots = sorted(_unsupported_roots(text, evidence, request.source_category))
@@ -413,7 +419,7 @@ def validate_source_bound_content(
     if any(len(block) > max_block_chars for block in blocks):
         reasons.append("length")
     evidence = _source_evidence_text(request)
-    body = blocks[:-1] if len(blocks) > 1 else blocks  # the model question is replaced in code
+    body = body_blocks(blocks)
     text = "\n".join(body)
     if _unsupported_numbers(text, evidence):
         reasons.append("unsupported_number")

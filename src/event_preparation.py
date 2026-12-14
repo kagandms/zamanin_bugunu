@@ -114,7 +114,6 @@ async def _select_event(services: PreparationServices, history: HistoryRepositor
                         observed: datetime) -> EventRewrite:
     candidates = await services.content.fetch_events(observed.month, observed.day)
     used_texts = list(await history.get_todays_posts())
-    services.ai.recent_published_texts = list(await history.get_recent_published_texts())
     services.content.recent_topics = list(await history.get_recent_topic_titles(days=7))
     fresh = [item for item in candidates if not _repeats_recent_event(item, services.content.recent_topics)]
     if len(fresh) < len(candidates):

@@ -32,9 +32,6 @@ class HistoryStub:
     def __init__(self, used: list[str] | None = None) -> None:
         self.used = used or []
 
-    async def get_recent_published_texts(self) -> list[str]:
-        return []
-
     async def get_recent_topic_titles(self, days: int = 7) -> list[tuple[str, int | None]]:
         return []
 

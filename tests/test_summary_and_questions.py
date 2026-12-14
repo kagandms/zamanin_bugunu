@@ -1,4 +1,4 @@
-"""Summary sentence splitting, general-topic pages, and code-owned closing questions.
+"""Summary sentence splitting, general-topic pages, and dropped closing questions.
 
 Pure unit tests: no network, no model calls. Texts mirror the live-check evidence in strategy/evidence/ilk-10-cikti.md.
 """
@@ -9,7 +9,6 @@ import pytest
 from src.services.ai_service import AIService
 from src.services.content_guard import EventRewriteRequest
 from src.services.source_context import _complete_sentences, select_event_summary
-from src.services.structured_fallback import FALLBACK_QUESTIONS
 
 
 @pytest.mark.parametrize(("extract", "expected"), [
@@ -47,24 +46,23 @@ def test_page_titled_with_the_event_label_is_a_general_topic_and_gives_no_summar
     assert select_event_summary(candidate) is None
 
 
-def test_model_question_is_discarded_and_a_bank_question_is_appended() -> None:
-    # Evidence #3 (Birahane Darbesi): the model wrote a question; the code replaces it with a bank question.
+def test_model_question_is_discarded() -> None:
+    # Evidence #3 (Birahane Darbesi): the model wrote a question; the code drops it.
     blocks = [
         "Adolf Hitler ve yandaşları, Bavyera eyaletinin yönetimini ele geçirmek için ayaklandı.",
         "Bu darbe girişimini daha önce duymuş muydunuz?",
     ]
 
-    parts = AIService._assemble_source_bound_parts("⚔️", blocks, "8.11.1923", "Bu olayı bugün nasıl okuyorsunuz?")
+    parts = AIService._assemble_source_bound_parts("⚔️", blocks, "8.11.1923")
 
     assert parts[0].startswith("⚔️ Tarihte Bugün (8.11.1923)\n\nAdolf Hitler")
     assert "#tarih" in parts[0]
-    assert len(parts) == 1  # the question is merged into the last block, never a block of its own
-    assert parts[-1].endswith("\n\nBu olayı bugün nasıl okuyorsunuz?")
-    assert all("duymuş muydunuz" not in part for part in parts)
+    assert len(parts) == 1
+    assert "?" not in parts[0]
 
 
 @pytest.mark.asyncio
-async def test_ai_path_output_ends_with_a_bank_question(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_ai_path_output_has_no_closing_question(monkeypatch: pytest.MonkeyPatch) -> None:
     from src.core.config import Settings
     import src.services.ai_service as module
 
@@ -101,6 +99,5 @@ async def test_ai_path_output_ends_with_a_bank_question(monkeypatch: pytest.Monk
 
     parts, _, _ = await service.rewrite_event_safe(request)
 
-    assert parts[-1].split("\n\n")[-1] in FALLBACK_QUESTIONS
-    assert all("Modelin" not in part for part in parts)
+    assert all("?" not in part and "Modelin" not in part for part in parts)
     assert service.last_generation_type == "ai_source_bound"

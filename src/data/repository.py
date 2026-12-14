@@ -256,16 +256,6 @@ class HistoryRepository:
         )
         return int(result.scalar_one() or 0)
 
-    async def get_recent_published_texts(self, limit: int = 30) -> list[str]:
-        """Recently published texts, newest first; used to avoid repeating fallback questions."""
-        result = await self.session.execute(
-            select(PostHistory.published_text)
-            .where(PostHistory.published_text.is_not(None))
-            .order_by(PostHistory.posted_at.desc())
-            .limit(limit)
-        )
-        return [text for text in result.scalars().all() if text]
-
     async def get_recent_topic_titles(self, days: int = 7) -> list[tuple[str, Optional[int]]]:
         """Source page titles and years of posts from the last `days` days, for the topic cooldown."""
         cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).replace(tzinfo=None)
