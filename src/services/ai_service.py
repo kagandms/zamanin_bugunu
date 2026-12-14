@@ -119,6 +119,7 @@ EMOJI_CHOICES = ("🕊️", "⚔️", "🏛️", "🔬", "🎭", "🌍")
 DEFAULT_EMOJI = "🕊️"
 PROMPT_VERSION_PROFILED = f"event-rewrite-v4+{CONTENT_GUARD_VERSION}"
 PROMPT_VERSION_SOURCE_BOUND = f"event-rewrite-v5+{CONTENT_GUARD_VERSION}"
+PROMPT_VERSION_PREPARED = f"prepared-v1+{CONTENT_GUARD_VERSION}"
 _EMOJI_LINE = re.compile(r"^[ \t]*EMOJI:[ \t]*(\S+)", re.MULTILINE)
 _ECHOED_HEADER = re.compile(r"^\S{0,3}\s*Tarihte Bugün\s*\([^)]*\)\s*", re.IGNORECASE)
 _TAG_TARIH = re.compile(r"#tarih\b", re.IGNORECASE)
@@ -921,6 +922,21 @@ class AIService:
         if profile is None:
             return self.generate_structured_fallback(request, reason)
         return self.generate_source_fallback(request, reason)
+
+    def accept_prepared(
+        self, request: EventRewriteRequest, emoji: str, blocks: Tuple[str, ...],
+        source_title: str, source_url: str,
+    ) -> List[str]:
+        """Assemble a hand-written post the same way as generated ones and record that no model wrote it."""
+        self.prompt_version = PROMPT_VERSION_PREPARED
+        self.last_generation_type = "prepared"
+        self.last_generation_model = None
+        self.last_validation_reason = None
+        self.last_language_format_status = "passed"
+        self.last_source_fact_status = get_source_fact_status(None)
+        self.last_source_id = source_title
+        self.last_source_url = source_url
+        return self._assemble_source_bound_parts(self._canonical_emoji(emoji), list(blocks), request.formatted_date)
 
     def generate_structured_fallback(self, request: EventRewriteRequest, reason: str) -> Tuple[List[str], List[str], Optional[str]]:
         """Code-built output for profile-less events whose model attempts failed; nothing is model-written."""
