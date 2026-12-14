@@ -210,12 +210,35 @@ def is_blocked_image(url: str) -> bool:
     return any(key in lowered for key in BLOCKED_IMAGE_KEYS)
 
 
+_LEADER_ROLE = re.compile(
+    r"\b(?:siyasetçi|politikacı|devlet adamı|devlet başkanı|cumhurbaşkanı|başbakan|bakanı?|padişah[ıi]?|sultan[ıi]?|"
+    r"kral[ıi]?|kraliçe(?:si)?|imparator(?:u|içe|içesi)?|general[i]?|mareşal[i]?|amiral[i]?|komutan[ıi]?|subay[ıi]?|"
+    r"asker|lider[i]?|diktatör[ü]?|hükümdar[ıi]?|şah[ıi]?|halife(?:si)?|sadrazam[ıi]?|paşa|diplomat|devrimci)\b",
+    re.IGNORECASE,
+)
+_LIFE_DATES = re.compile(r"\((?:d|ö)\.\s")
+_LIFE_RANGE = re.compile(r"\(\s*\d{4}\s*[–-]\s*\d{4}\s*\)")
+
+
+def is_person_page(page: dict[str, object]) -> bool:
+    """True when a linked page is about a single leader or other person, so its picture shows one side."""
+    description = str(page.get("description") or "")
+    opening = str(page.get("extract") or "")[:200]
+    return bool(_LEADER_ROLE.search(description or opening.split(". ")[0])
+                or _LIFE_RANGE.search(description) or _LIFE_DATES.search(f"{description} {opening}"))
+
+
 def _neutral_image(candidate: dict[str, object]) -> tuple[str, str] | None:
-    """Maps first, then other photographs from any linked page; None when every image is a side's symbol."""
+    """Maps first, then other photographs from any linked page; None when every image is a side's symbol.
+
+    A birth or death is about its own person, so person pages are only skipped for other events.
+    """
+    own_person = candidate.get("_category") in ("births", "deaths")
     options = [
         (page[field]["source"], source)
         for page in candidate.get("pages") or [] for field, source in _IMAGE_FIELDS
         if page.get(field) and page[field].get("source") and not is_blocked_image(page[field]["source"])
+        and (own_person or not is_person_page(page))
     ]
     options.sort(key=lambda option: "map" not in unquote(option[0]).lower())
     return options[0] if options else None

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 WIDTH, HEIGHT = 1080, 1350
 LEFT, RIGHT = 60, 1020
@@ -36,6 +36,7 @@ PANEL = "#EAE0CC"
 PANEL_GRID = "#DDD0B6"
 PANEL_YEAR = "#D6C7AA"
 
+MIN_CROP_ASPECT = 1.4     # narrower photos lose too much to cropping in the 960x520 frame
 HEADLINE_TOP = 784        # headline starts right below the photo frame (240..759)
 BODY_BOTTOM_LIMIT = 1152  # headline + ARKA PLAN box must end above the timeline (~1165)
 CTX_FILL = "#EAE0CC"
@@ -276,11 +277,22 @@ def _load_photo(path: str | None) -> Image.Image | None:
         return None
 
 
+def _fit_photo(photo: Image.Image, width: int, height: int) -> Image.Image:
+    """Fill the frame; a portrait or square photo is shown whole over a soft copy so no head is cut off."""
+    if photo.width / photo.height >= MIN_CROP_ASPECT:
+        return ImageOps.fit(photo, (width, height), method=Image.Resampling.LANCZOS, centering=(0.5, 0.3))
+    backdrop = ImageOps.fit(photo, (width, height)).filter(ImageFilter.GaussianBlur(28))
+    backdrop = Image.blend(backdrop, Image.new("RGB", (width, height), PANEL), 0.55)
+    whole = ImageOps.contain(photo, (width, height), method=Image.Resampling.LANCZOS)
+    backdrop.paste(whole, ((width - whole.width) // 2, (height - whole.height) // 2))
+    return backdrop
+
+
 def _draw_photo_frame(img: Image.Image, data: HistoryCardData) -> None:
     x0, y0, w, h = LEFT, 240, RIGHT - LEFT, 520
     photo = _load_photo(data.photo_path)
     if photo is not None:
-        fitted = ImageOps.fit(photo, (w, h), method=Image.Resampling.LANCZOS)
+        fitted = _fit_photo(photo, w, h)
         # very light warm bottom-edge polish; photo stays bright and natural
         grad = Image.new("L", (w, h), 0)
         gd = ImageDraw.Draw(grad)
