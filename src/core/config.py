@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: Optional[SecretStr] = None
     # Free-model cascade for source-bound generation (Gemini first when GEMINI_API_KEY is set).
     AI_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
-    BACKUP_MODEL: str = "google/gemma-4-31b-it:free"
+    BACKUP_MODEL: str = "nvidia/nemotron-3.5-lightning:free"
     # Comma-separated models that reject the "reasoning" request parameter
     MODELS_WITHOUT_REASONING_PARAM: str = ""
     # Google AI Studio (Gemini). Key is read from GEMINI_API_KEY; without it the provider is skipped.
