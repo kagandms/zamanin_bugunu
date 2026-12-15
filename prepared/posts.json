@@ -1,6 +1,19 @@
 [
  {
   "date": "2026-12-16",
+  "slot": "morning",
+  "event_text": "Romanya Devrimi başladı.",
+  "year": 1989,
+  "source_url": "https://tr.wikipedia.org/wiki/Romanya_Devrimi",
+  "emoji": "🌍",
+  "blocks": [
+   "16 Aralık 1989'da Romanya'da Çavuşesku yönetimine karşı devrim başladı.",
+   "Devlet başkanı Nikolay Çavuşesku, halk ve Rumen ordusu tarafından iktidardan indirildi. Doğu Bloku'nda iktidarın kanlı biçimde değiştiği tek ülke Romanya oldu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Revolutia_Bucuresti_1989_000.JPG/330px-Revolutia_Bucuresti_1989_000.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-16",
   "slot": "evening",
   "event_text": "Osman Hamdi Bey'in \"Kaplumbağa Terbiyecisi\" adlı tablosu rekor fiyatla satıldı: 1 milyar 750 milyon lira.",
   "year": 1990,
@@ -22,6 +35,31 @@
   "blocks": [
    "\"Atatürk\" soyadı yalnız bir kişiye ait olacaktı: TBMM, bu adın başka hiç kimse tarafından alınamayacağını kanunla kabul etti.",
    "Kanun, başına veya sonuna söz eklenerek yapılan adları da kapsıyordu."
+  ]
+ },
+ {
+  "date": "2026-12-17",
+  "slot": "noon",
+  "event_text": "II. Meşrutiyet'in ilanından sonraki seçilen yeni Osmanlı Meclis-i Mebusanı ilk toplantısını yaptı.",
+  "year": 1908,
+  "source_url": "https://tr.wikipedia.org/wiki/Meclis-i_Meb%C3%BBsan_3._d%C3%B6nem_mebuslar%C4%B1_listesi",
+  "emoji": "🏛️",
+  "blocks": [
+   "1908'de seçilen yeni Osmanlı Meclis-i Mebusanı, II. Meşrutiyet'in ilanından sonra 17 Aralık 1908'de ilk toplantısını yaptı.",
+   "II. Meşrutiyet, Osmanlı Anayasası'nın 30 yıl askıda kaldıktan sonra 23 Temmuz 1908'de yeniden ilan edilmesiyle başlamıştı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/1908-mesrutiyet.jpg/330px-1908-mesrutiyet.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-18",
+  "slot": "morning",
+  "event_text": "Şeyh Bedreddin, Osmanlı mutasavvıf, filozof ve kazasker (Şeyh Bedreddin İsyanı diye bilinen ayaklanmanın lideri) (d. 1359)",
+  "year": 1420,
+  "source_url": "https://tr.wikipedia.org/wiki/%C5%9Eeyh_Bedreddin",
+  "emoji": "🏛️",
+  "blocks": [
+   "Osmanlı kazaskeri ve mutasavvıf Şeyh Bedreddin, 18 Aralık 1420'de hayatını kaybetti.",
+   "Bedreddin, Yıldırım Bayezid'in oğulları arasındaki taht mücadeleleri sırasında Şehzade Musa Çelebi'nin kazaskerliğini üstlenmişti; Şeyh Bedreddin İsyanı diye bilinen ayaklanmanın lideriydi."
   ]
  },
  {
@@ -88,6 +126,18 @@
   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/OttomanJanissariesAndDefendingKnightsOfStJohnSiegeOfRhodes1522.jpg/960px-OttomanJanissariesAndDefendingKnightsOfStJohnSiegeOfRhodes1522.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
  },
  {
+  "date": "2026-12-20",
+  "slot": "evening",
+  "event_text": "1954 seçimlerinden sonra DP'den ayrılan bazı milletvekilleri Hürriyet Partisi'ni kurdu.",
+  "year": 1955,
+  "source_url": "https://tr.wikipedia.org/wiki/H%C3%BCrriyet_Partisi",
+  "emoji": "🏛️",
+  "blocks": [
+   "20 Aralık 1955'te Demokrat Parti'den ihraç edilen ya da istifa eden 19 milletvekili, ispat hakkı meselesinde parti yönetimiyle ters düştükten sonra Hürriyet Partisi'ni kurdu.",
+   "Demokrat Parti, 1950, 1954 ve 1957 seçimlerini kazanmış ve 10 yıl boyunca iktidar olmuştu."
+  ]
+ },
+ {
   "date": "2026-12-21",
   "slot": "morning",
   "event_text": "İlk uzun, sesli ve renkli çizgi film olan ve Walt Disney'in yapımcılığındaki, Pamuk Prenses ve Yedi Cüceler'in galası yapıldı.",
@@ -112,6 +162,19 @@
    "\"Büyük kavuşum\" denen bu olay, yaklaşık her 20 yılda bir Jüpiter yörüngesinde Satürn'e yetiştiğinde meydana gelir."
   ],
   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/TheGreatConjunction2020.png/330px-TheGreatConjunction2020.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-22",
+  "slot": "morning",
+  "event_text": "Yüzbaşı Alfred Dreyfus'un haksız yere casusluk suçuyla yargılandığı Dreyfus davası, Fransa'da başladı.",
+  "year": 1894,
+  "source_url": "https://tr.wikipedia.org/wiki/Dreyfus_Olay%C4%B1",
+  "emoji": "🌍",
+  "blocks": [
+   "1894'te Fransa'da Yüzbaşı Alfred Dreyfus casuslukla itham edilerek yargılandı.",
+   "Bu dava ve ardından gelişen olaylar tarihe Dreyfus Olayı adıyla geçti."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/J%E2%80%99accuse.jpg/330px-J%E2%80%99accuse.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
  },
  {
   "date": "2026-12-22",
@@ -204,6 +267,19 @@
  },
  {
   "date": "2026-12-25",
+  "slot": "noon",
+  "event_text": "İsmet İnönü, Türkiye'nin 2. Cumhurbaşkanı (d. 1884)",
+  "year": 1973,
+  "source_url": "https://tr.wikipedia.org/wiki/%C4%B0smet_%C4%B0n%C3%B6n%C3%BC",
+  "emoji": "🏛️",
+  "blocks": [
+   "Türkiye'nin 2. Cumhurbaşkanı İsmet İnönü, 25 Aralık 1973'te hayatını kaybetti.",
+   "İnönü, 1938'den 1950'ye kadar cumhurbaşkanlığı yaptı; Atatürk'ün ölümünün ardından 1972'ye kadar CHP genel başkanlığını yürüttü."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Inonu_Ismet_%28cropped%29.jpg/330px-Inonu_Ismet_%28cropped%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-25",
   "slot": "evening",
   "event_text": "Japon İmparatoru Taişo'nun ölümü üzerine, oğlu Hirohito İmparator oldu.",
   "year": 1926,
@@ -227,6 +303,19 @@
    "Miladi takvim olarak da bilinen bu sistem, Jülyen takviminin yerine Papa XIII. Gregorius tarafından yaptırılmıştı."
   ],
   "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4c/1911_Ottoman_Calendar.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "date": "2026-12-26",
+  "slot": "evening",
+  "event_text": "Hint Okyanusu tabanında meydana gelen 9,1 büyüklüğündeki depremin yarattığı tsunami, Güneydoğu Asya'da okyanusa kıyısı bulunan 13 ülkede 200.000'den fazla kişinin ölümüne veya kaybolmasına yol açtı. Yalnızca Endonezya'da 128.000 kişi öldü.",
+  "year": 2004,
+  "source_url": "https://tr.wikipedia.org/wiki/2004_Hint_Okyanusu_depremi_ve_tsunamisi",
+  "emoji": "🌍",
+  "blocks": [
+   "26 Aralık 2004'te merkezi Endonezya'nın Sumatra adasının batı kıyısı açıklarında olan 9,1 büyüklüğündeki deprem, Güneydoğu Asya'da büyük bir tsunami yarattı.",
+   "Tsunami, okyanusa kıyısı bulunan ülkelerde 200.000'den fazla kişinin ölümüne veya kaybolmasına yol açtı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/US_Navy_050102-N-9593M-040_A_village_near_the_coast_of_Sumatra_lays_in_ruin_after_the_Tsunami_that_struck_South_East_Asia.jpg/330px-US_Navy_050102-N-9593M-040_A_village_near_the_coast_of_Sumatra_lays_in_ruin_after_the_Tsunami_that_struck_South_East_Asia.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
  },
  {
   "date": "2026-12-27",
@@ -253,6 +342,32 @@
    "Mürettebat Ay'a inmeden çevresinde on kez döndü ve Ay'ın uzak tarafını kendi gözleriyle gören ilk insanlar oldu."
   ],
   "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/NASA-Apollo8-Dec24-Earthrise.jpg/330px-NASA-Apollo8-Dec24-Earthrise.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": "evening",
+  "event_text": "İngiliz doğa bilimci Charles Darwin'in içinde olduğu \"Beagle\" adlı keşif gemisi yola koyuldu.",
+  "year": 1831,
+  "source_url": "https://tr.wikipedia.org/wiki/Charles_Darwin",
+  "emoji": "🔬",
+  "blocks": [
+   "İngiliz doğa bilimci Charles Darwin'in içinde olduğu Beagle adlı keşif gemisi 27 Aralık 1831'de yola çıktı.",
+   "HMS Beagle, Darwin'in evrim kuramını oluşturmasına temel olan araştırma gezisine çıktığı İngiliz Kraliyet Donanması gemisiydi."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/HMSBeagle.jpg/330px-HMSBeagle.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-28",
+  "slot": "morning",
+  "event_text": "Lumière kardeşler, tarihteki ilk ücretli sinema sunumunu gerçekleştirdi.",
+  "year": 1895,
+  "source_url": "https://tr.wikipedia.org/wiki/Auguste_ve_Louis_Lumi%C3%A8re",
+  "emoji": "🎭",
+  "blocks": [
+   "28 Aralık 1895'te Lumière kardeşler ücretli bir sinema sunumu gerçekleştirdi.",
+   "Sinematograf cihazı, Edison'un kinematoskopunun aksine, aynı anda birden fazla kişinin film izlemesine olanak tanıyordu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Fratelli_Lumiere.jpg/330px-Fratelli_Lumiere.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
  },
  {
   "date": "2026-12-28",
