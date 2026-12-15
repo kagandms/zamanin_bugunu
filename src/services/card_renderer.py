@@ -14,6 +14,7 @@ import re
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
+from src.core.logger import logger
 from src.services.source_context import complete_sentences
 
 WIDTH, HEIGHT = 1080, 1350
@@ -368,40 +369,91 @@ def fit_context(draw, text: str, max_width: int):
     return None, 0, []
 
 
+_HEAD_MAX_LINES = 5
+_HEAD_MAX_W = 1010 - 82
+_HEAD_GAP = 22
+
+
+@dataclass(frozen=True)
+class TextLayout:
+    """Where the headline and the ARKA PLAN box go; ``headline_status`` says how the headline was fitted."""
+    headline_font: object
+    headline_size: int
+    headline_lines: list[str]
+    headline_lh: int
+    headline_status: str  # fit | sentences | shrunk | cut
+    ctx_font: object
+    ctx_size: int
+    ctx_lines: list[str]
+    ctx_lh: int
+    box_h: int
+
+    @property
+    def has_ctx(self) -> bool:
+        return bool(self.ctx_lines)
+
+
+def fit_headline(draw, text: str, head_limit: int, start_size: int):
+    """Font, size, lines, line height and status for the headline.
+
+    In order: the whole text from ``start_size`` down to the template floor of 26 px; the last whole
+    sentences that fit at 26 px; the first sentence alone below the floor (24, 22, 20 px). Only when
+    none of that fits is the text cut with an ellipsis, and ``status`` is then "cut".
+    """
+    def lines_for(size: int, candidate: str):
+        font = _bold(size)
+        lines = _wrap(draw, candidate, font, _HEAD_MAX_W)
+        lh = int(size * 1.32)
+        return font, lines, lh, len(lines) <= _HEAD_MAX_LINES and len(lines) * lh <= head_limit
+
+    cut_upstream = bool(_ELLIPSIS_END.search(text))
+    if not cut_upstream:
+        for size in range(start_size, 25, -2):
+            font, lines, lh, ok = lines_for(size, text)
+            if ok:
+                return font, size, lines, lh, "fit"
+    sentences = complete_sentences(text)
+    best = None
+    for count in range(1, len(sentences) + 1):
+        font, lines, lh, ok = lines_for(26, " ".join(sentences[:count]))
+        if not ok:
+            break
+        best = (font, 26, lines, lh, "sentences")
+    if best:
+        return best
+    first = sentences[0] if sentences else text
+    for size in (24, 22, 20):
+        font, lines, lh, ok = lines_for(size, first)
+        if ok:
+            return font, size, lines, lh, "shrunk"
+    font = _bold(26)
+    lh = int(26 * 1.32)
+    lines = _fit_lines(draw, text, font, _HEAD_MAX_W, max(1, min(_HEAD_MAX_LINES, head_limit // lh)))
+    return font, 26, lines, lh, "cut"
+
+
+def layout_text(draw, headline: str, context_text: str | None) -> TextLayout:
+    """Size the ARKA PLAN box first: its height is what the headline has to give up."""
+    ctx_font, ctx_size, ctx_lines = None, 0, []
+    text = (context_text or "").strip()
+    if text:
+        ctx_font, ctx_size, ctx_lines = fit_context(draw, text, (RIGHT - LEFT) - 56)
+    ctx_lh = int(ctx_size * 1.35)
+    box_h = _CTX_BODY_OFFSET + len(ctx_lines) * ctx_lh + _CTX_PAD_BOTTOM if ctx_lines else 0
+    head_limit = BODY_BOTTOM_LIMIT - HEADLINE_TOP - ((_HEAD_GAP + box_h) if ctx_lines else 0)
+    font, size, lines, lh, status = fit_headline(draw, headline, head_limit, 34 if ctx_lines else 40)
+    if status == "cut":
+        logger.warning("Card headline does not fit in one sentence ({} chars); cut with an ellipsis.", len(headline))
+    return TextLayout(font, size, lines, lh, status, ctx_font, ctx_size, ctx_lines, ctx_lh, box_h)
+
+
 def _draw_headline_and_context(draw, data: HistoryCardData) -> None:
     top = HEADLINE_TOP
-    has_ctx = bool((data.context_text or "").strip())
-    max_w = 1010 - 82
-    gap = 22
-
-    # Size the ARKA PLAN box first: its height is what the headline has to give up.
-    ctx_font, ctx_size, ctx_lines, ctx_lh, box_h = None, 0, [], 0, 0
-    if has_ctx:
-        ctx_w = (RIGHT - LEFT) - 56
-        ctx_font, ctx_size, ctx_lines = fit_context(draw, data.context_text.strip(), ctx_w)
-        has_ctx = bool(ctx_lines)
-    if has_ctx:
-        ctx_lh = int(ctx_size * 1.35)
-        box_h = _CTX_BODY_OFFSET + len(ctx_lines) * ctx_lh + _CTX_PAD_BOTTOM
-
-    head_limit = BODY_BOTTOM_LIMIT - top - ((gap + box_h) if has_ctx else 0)
-
-    chosen = None
-    start_size = 34 if has_ctx else 40
-    for size in range(start_size, 25, -2):
-        font = _bold(size)
-        lines = _wrap(draw, data.headline, font, max_w)
-        lh = int(size * 1.32)
-        if len(lines) <= 5 and len(lines) * lh <= head_limit:
-            chosen = (font, size, lines, lh)
-            break
-    if chosen is None:
-        size = 26
-        font = _bold(size)
-        lh = int(size * 1.32)
-        lines = _fit_lines(draw, data.headline, font, max_w, max(1, min(5, head_limit // lh)))
-        chosen = (font, size, lines, lh)
-    font, size, lines, lh = chosen
+    gap = _HEAD_GAP
+    layout = layout_text(draw, data.headline, data.context_text)
+    has_ctx, box_h, ctx_font, ctx_lines, ctx_lh = (
+        layout.has_ctx, layout.box_h, layout.ctx_font, layout.ctx_lines, layout.ctx_lh)
+    font, lines, lh = layout.headline_font, layout.headline_lines, layout.headline_lh
 
     for i, ln in enumerate(lines):
         draw.text((82, top + i * lh), ln, font=font, fill=TEXT)
