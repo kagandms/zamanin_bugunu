@@ -10,7 +10,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+import re
+
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+from src.services.source_context import complete_sentences
 
 WIDTH, HEIGHT = 1080, 1350
 LEFT, RIGHT = 60, 1020
@@ -323,6 +327,47 @@ def _draw_photo_frame(img: Image.Image, data: HistoryCardData) -> None:
                                           outline=PHOTO_BORDER, width=1)
 
 
+_ELLIPSIS_END = re.compile(r"(?:\.\.\.|…)\s*$")
+_CTX_MAX_LINES = 4
+
+
+def _context_sentences(text: str) -> tuple[str, ...]:
+    sentences = complete_sentences(text)
+    if sentences:
+        return sentences
+    return () if _ELLIPSIS_END.search(text) else (text,)
+
+
+def fit_context(draw, text: str, max_width: int):
+    """Font, size and lines for the ARKA PLAN body: the whole text, else only whole sentences.
+
+    A text that does not fit is never cut mid-sentence: it ends at the last whole sentence that fits;
+    when not even the first one fits, the shortest whole sentence is used (a smaller font as a last
+    resort). With nothing that fits, no lines are returned and the box is left out.
+    """
+    for size in (27, 24):
+        font = _regular(size)
+        lines = _wrap(draw, text, font, max_width)
+        if len(lines) <= _CTX_MAX_LINES and not _ELLIPSIS_END.search(text):
+            return font, size, lines
+    sentences = _context_sentences(text)
+    font = _regular(24)
+    best: list[str] = []
+    for count in range(1, len(sentences) + 1):
+        lines = _wrap(draw, " ".join(sentences[:count]), font, max_width)
+        if len(lines) > _CTX_MAX_LINES:
+            break
+        best = lines
+    if best:
+        return font, 24, best
+    for size in (24, 22, 20):
+        font = _regular(size)
+        fitting = [s for s in sentences if len(_wrap(draw, s, font, max_width)) <= _CTX_MAX_LINES]
+        if fitting:
+            return font, size, _wrap(draw, min(fitting, key=len), font, max_width)
+    return None, 0, []
+
+
 def _draw_headline_and_context(draw, data: HistoryCardData) -> None:
     top = HEADLINE_TOP
     has_ctx = bool((data.context_text or "").strip())
@@ -332,16 +377,11 @@ def _draw_headline_and_context(draw, data: HistoryCardData) -> None:
     # Size the ARKA PLAN box first: its height is what the headline has to give up.
     ctx_font, ctx_size, ctx_lines, ctx_lh, box_h = None, 0, [], 0, 0
     if has_ctx:
-        ctx_text = data.context_text.strip()
         ctx_w = (RIGHT - LEFT) - 56
-        # 27px body if it fits in 4 lines, otherwise step down to 24px.
-        for size in (27, 24):
-            cand = _regular(size)
-            if len(_wrap(draw, ctx_text, cand, ctx_w)) <= 4:
-                break
-        ctx_font, ctx_size = cand, size
+        ctx_font, ctx_size, ctx_lines = fit_context(draw, data.context_text.strip(), ctx_w)
+        has_ctx = bool(ctx_lines)
+    if has_ctx:
         ctx_lh = int(ctx_size * 1.35)
-        ctx_lines = _fit_lines(draw, ctx_text, ctx_font, ctx_w, 4)
         box_h = _CTX_BODY_OFFSET + len(ctx_lines) * ctx_lh + _CTX_PAD_BOTTOM
 
     head_limit = BODY_BOTTOM_LIMIT - top - ((gap + box_h) if has_ctx else 0)
