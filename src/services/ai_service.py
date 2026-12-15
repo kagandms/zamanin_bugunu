@@ -8,6 +8,7 @@ from src.services.content_guard import (
     CONTENT_GUARD_VERSION,
     SOURCE_RICH_MIN_CHARS,
     EventRewriteRequest,
+    body_blocks,
     get_source_fact_status,
     rejection_detail,
     get_relevant_source_sentences,
@@ -18,7 +19,7 @@ from src.services.content_guard import (
     validate_source_bound_content,
 )
 from src.services.source_context import complete_sentences
-from src.services.structured_fallback import build_structured_parts, choose_fallback_question
+from src.services.structured_fallback import build_structured_parts
 from src.utils.text_utils import (
     clean_twitter_text,
     sanitize_http_header_value,
@@ -118,6 +119,7 @@ EMOJI_CHOICES = ("🕊️", "⚔️", "🏛️", "🔬", "🎭", "🌍")
 DEFAULT_EMOJI = "🕊️"
 PROMPT_VERSION_PROFILED = f"event-rewrite-v4+{CONTENT_GUARD_VERSION}"
 PROMPT_VERSION_SOURCE_BOUND = f"event-rewrite-v5+{CONTENT_GUARD_VERSION}"
+PROMPT_VERSION_PREPARED = f"prepared-v1+{CONTENT_GUARD_VERSION}"
 _EMOJI_LINE = re.compile(r"^[ \t]*EMOJI:[ \t]*(\S+)", re.MULTILINE)
 _ECHOED_HEADER = re.compile(r"^\S{0,3}\s*Tarihte Bugün\s*\([^)]*\)\s*", re.IGNORECASE)
 _TAG_TARIH = re.compile(r"#tarih\b", re.IGNORECASE)
@@ -128,6 +130,8 @@ GEMINI_TIMEOUT_SECONDS = 40.0
 GEMINI_BUDGET_WEIGHT = 2.0  # Gemini gets twice an OpenRouter model's share of the time budget
 FREE_RATE_LIMIT_RETRIES = 2  # 429 retries per OpenRouter free model; Gemini keeps retrying within its share
 OVERLOAD_RETRIES = 1  # one backoff-and-retry on HTTP 503 before the cascade moves on
+# Rejections a model can fix when told what was wrong; it gets one rewrite, checked by the same guard.
+CORRECTABLE_REASONS = frozenset({"unsupported_words", "copied_source"})
 
 SOURCE_BOUND_SYSTEM_PROMPT = """Sen Türkçe tarih içeriği yazan bir editörsün. Okuyucu: Türkiye'de tarihe meraklı, 25-55 yaş arası yetişkinler.
 
@@ -227,7 +231,6 @@ class AIService:
         self.last_source_url: Optional[str] = None
         self.last_used_source_sentence: Optional[str] = None
         self.last_error_message: str = ""
-        self.recent_published_texts: list[str] = []
         self.prompt_version = PROMPT_VERSION_PROFILED
         self.url = "https://openrouter.ai/api/v1/chat/completions"
         header_title = sanitize_http_header_value(settings.APP_NAME)
@@ -643,42 +646,32 @@ class AIService:
                 try:
                     share = provider_budget_seconds(provider, cascade)
                     deadline = min(time.monotonic() + share, started + SOURCE_BOUND_TIME_BUDGET_SECONDS)
-                    status, raw_text, responded_model = await self._call_with_backoff(
-                        client, provider, model, messages, base, deadline, label,
-                    )
-                    if status != 200:
-                        logger.warning(f"{label} Model ({model}) returned HTTP {status}: {self.last_error_message}")
-                        rejections.append("rate_limited" if status == 429 else "http_error")
-                        continue
-                    if not raw_text:
-                        rejections.append("empty_response")
-                        continue
-                    content = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
-                    if self._detect_prompt_leak(content):
-                        rejections.append("prompt_leak")
-                        continue
-                    content = self._clean_meta_text(content)
-                    emoji_line_present, emoji, blocks, image_prompt = self._parse_source_bound_response(content)
-                    blocks = self._trim_overlong_blocks(blocks, emoji, request.formatted_date, block_limit)
-                    reasons = list(validate_source_bound_content(
-                        blocks, request, emoji_line_present, max_block_chars=block_limit,
-                        summary_present=bool(summary),
-                    ))
-                    if not self._has_turkish_vocabulary("\n".join(blocks)):
-                        reasons.append("language")
+                    conversation = messages
+                    for correction in (False, True):
+                        status, raw_text, responded_model = await self._call_with_backoff(
+                            client, provider, model, conversation, base, deadline, label,
+                        )
+                        if status != 200:
+                            logger.warning(f"{label} Model ({model}) returned HTTP {status}: {self.last_error_message}")
+                            reasons = ["rate_limited" if status == 429 else "http_error"]
+                            break
+                        if not raw_text:
+                            reasons = ["empty_response"]
+                            break
+                        reasons, emoji, blocks, image_prompt = self._check_source_bound(raw_text, request, block_limit, summary)
+                        if not reasons:
+                            break
+                        detail = rejection_detail(blocks, request)
+                        logger.warning(f"{label} Model ({model}) rejected: {','.join(reasons)} {detail}")
+                        if correction or not set(reasons) <= CORRECTABLE_REASONS or time.monotonic() >= deadline:
+                            break
+                        rejections.extend(reasons)
+                        conversation = [*messages, {"role": "assistant", "content": raw_text},
+                                        {"role": "user", "content": self._correction_request(reasons, detail)}]
                     if reasons:
                         rejections.extend(reasons)
-                        logger.warning(
-                            f"{label} Model ({model}) rejected: {','.join(reasons)} {rejection_detail(blocks, request)}"
-                        )
                         continue
-                    context_part = " ".join(blocks[1:-1])
-                    question = choose_fallback_question(
-                        self.recent_published_texts, request.original_text, context_part, request.source_category,
-                    )
-                    parts = self._assemble_source_bound_parts(
-                        emoji, blocks, request.formatted_date, question, block_limit,
-                    )
+                    parts = self._assemble_source_bound_parts(emoji, blocks, request.formatted_date)
                     if any(len(part) > block_limit for part in parts):
                         rejections.append("length")
                         continue
@@ -701,6 +694,32 @@ class AIService:
         self.last_validation_reason = unique_reasons
         logger.error(f"Source-bound generation failed after {len(cascade)} attempts: {unique_reasons}")
         raise RuntimeError(unique_reasons)
+
+    def _check_source_bound(
+        self, raw_text: str, request: EventRewriteRequest, block_limit: int, summary: str,
+    ) -> Tuple[List[str], str, List[str], Optional[str]]:
+        """Parse one model reply and run every guard on it; an empty reason list means it may be published."""
+        content = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
+        if self._detect_prompt_leak(content):
+            return ["prompt_leak"], DEFAULT_EMOJI, [], None
+        content = self._clean_meta_text(content)
+        emoji_line_present, emoji, blocks, image_prompt = self._parse_source_bound_response(content)
+        blocks = self._trim_overlong_blocks(blocks, emoji, request.formatted_date, block_limit)
+        reasons = list(validate_source_bound_content(
+            blocks, request, emoji_line_present, max_block_chars=block_limit, summary_present=bool(summary),
+        ))
+        if not self._has_turkish_vocabulary("\n".join(blocks)):
+            reasons.append("language")
+        return reasons, emoji, blocks, image_prompt
+
+    @staticmethod
+    def _correction_request(reasons: List[str], detail: str) -> str:
+        problems = []
+        if "unsupported_words" in reasons:
+            problems.append(f"Kaynakta olmayan sözcükler kullandın (kök listesi: {detail.split('roots=')[-1]}).")
+        if "copied_source" in reasons:
+            problems.append("İkinci bölüm kaynak cümlesinin kopyası; sözcük sırasını ve cümle yapısını değiştir.")
+        return f"{' '.join(problems)} Aynı biçimde yeniden yaz; yalnızca kaynaktaki sözcükleri kullan."
 
     @staticmethod
     def _build_source_bound_user_message(request: EventRewriteRequest, summary: str, rich_source: bool) -> str:
@@ -758,7 +777,7 @@ class AIService:
         header = f"{emoji} Tarihte Bugün ({formatted_date})" if formatted_date else f"{emoji} Tarihte Bugün"
         header_overhead = len(header) + 2  # "\n\n"
         trimmed_blocks = list(blocks)
-        for index, block in enumerate(blocks[:-1]):
+        for index, block in enumerate(body_blocks(blocks)):
             def _assembled_len(text: str, is_first: bool = index == 0) -> int:
                 if not is_first:
                     return len(text)
@@ -786,19 +805,14 @@ class AIService:
         return trimmed_blocks
 
     @staticmethod
-    def _assemble_source_bound_parts(
-        emoji: str, blocks: List[str], formatted_date: Optional[str], question: str, block_limit: int = 500,
-    ) -> List[str]:
-        """Code owns the header, the #tarih tag and the closing question; the model's question is discarded."""
-        body = list(blocks[:-1]) if len(blocks) > 1 else list(blocks)
+    def _assemble_source_bound_parts(emoji: str, blocks: List[str], formatted_date: Optional[str]) -> List[str]:
+        """Code owns the header and the #tarih tag; the model's closing question is discarded."""
+        body = body_blocks(blocks)
         if not _TAG_TARIH.search(body[0]):
             body[0] = f"{body[0].rstrip()} #tarih"
         header = f"{emoji} Tarihte Bugün ({formatted_date})" if formatted_date else f"{emoji} Tarihte Bugün"
         rest = [re.sub(r"[ \t]{2,}", " ", _TAG_TARIH.sub("", block)).strip() for block in body[1:]]
-        parts = [f"{header}\n\n{body[0]}", *[block for block in rest if block]]
-        if question and len(parts[-1]) + 2 + len(question) <= block_limit:
-            parts[-1] = f"{parts[-1]}\n\n{question}"
-        return parts
+        return [f"{header}\n\n{body[0]}", *[block for block in rest if block]]
 
     @staticmethod
     def _has_turkish_vocabulary(text: str) -> bool:
@@ -814,7 +828,7 @@ class AIService:
             "sayı, tarih, alıntı, neden veya taraf ekleme. "
             "Bir cepheye ait sonucu savaşın tamamına genelleme. Çarpıcı ama karşı iddia uydurmayan bir anlatım kullan. "
             "İlk bölüm olayı kısa ve doğru anlatsın. İkinci bölümü yalnız kaynakta veya doğrulanmış olgularda bulunan tarihsel bağlam veya sonuç "
-            "ekliyorsa üret; gerekirse doğal bir soru ekle. Kaynakta neyin bulunmadığına veya tarih başlığının kaynağına "
+            "ekliyorsa üret; kapanış sorusu ekleme. Kaynakta neyin bulunmadığına veya tarih başlığının kaynağına "
             "ilişkin açıklama yapma; tarih başlığı uygulama tarafından olay listesinden sağlanır ve bağlantılı sayfa özetiyle "
             "aynı kanıt değildir. Tarihi sembolik olarak niteleme. Genel takip çağrısı veya başka bir tanıtım metnini ayrı bölüm yapma. Bölümleri --- ile ayır; "
             "HTML veya açıklama ekleme. GORSEL_PROMPT yalnız kaynakça desteklenen görsel ayrıntılarını içerebilir.\n"
@@ -909,6 +923,21 @@ class AIService:
             return self.generate_structured_fallback(request, reason)
         return self.generate_source_fallback(request, reason)
 
+    def accept_prepared(
+        self, request: EventRewriteRequest, emoji: str, blocks: Tuple[str, ...],
+        source_title: str, source_url: str,
+    ) -> List[str]:
+        """Assemble a hand-written post the same way as generated ones and record that no model wrote it."""
+        self.prompt_version = PROMPT_VERSION_PREPARED
+        self.last_generation_type = "prepared"
+        self.last_generation_model = None
+        self.last_validation_reason = None
+        self.last_language_format_status = "passed"
+        self.last_source_fact_status = get_source_fact_status(None)
+        self.last_source_id = source_title
+        self.last_source_url = source_url
+        return self._assemble_source_bound_parts(self._canonical_emoji(emoji), list(blocks), request.formatted_date)
+
     def generate_structured_fallback(self, request: EventRewriteRequest, reason: str) -> Tuple[List[str], List[str], Optional[str]]:
         """Code-built output for profile-less events whose model attempts failed; nothing is model-written."""
         self.last_source_fact_status = get_source_fact_status(None)
@@ -916,7 +945,7 @@ class AIService:
         self.last_source_id = request.source_title
         self.last_source_url = request.source_url
         parts, used_sentence = build_structured_parts(
-            request, self.recent_published_texts, DEFAULT_EMOJI, settings.MAX_THREAD_LENGTH - 20,
+            request, DEFAULT_EMOJI, settings.MAX_THREAD_LENGTH - 20,
         )
         self.last_generation_type = f"source_fallback:{reason}:structured"
         self.last_used_source_sentence = used_sentence

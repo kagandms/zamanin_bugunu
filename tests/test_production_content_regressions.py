@@ -1,4 +1,4 @@
-"""Production regressions: birth/death verb, nonsense closing questions, lone question block, dangling references."""
+"""Production regressions: birth/death verb, no closing question, dangling references."""
 from __future__ import annotations
 
 import pytest
@@ -6,12 +6,10 @@ import pytest
 from src.services.ai_service import AIService
 from src.services.content_guard import EventRewriteRequest, validate_source_bound_content
 from src.services.structured_fallback import (
-    EVENT_QUESTIONS, _has_dangling_reference, best_overlap_sentence, build_structured_parts,
-    choose_fallback_question, event_kind, format_event_sentence,
+    _has_dangling_reference, best_overlap_sentence, build_structured_parts, format_event_sentence,
 )
 
 PERSON_QUESTION = "Bu kişi hakkında ne biliyordunuz?"
-QUESTION = "Sizce bu olay tarih kitaplarında nasıl anlatılıyor?"
 
 
 def test_format_event_sentence_states_birth_and_death() -> None:
@@ -34,11 +32,10 @@ def test_format_event_sentence_states_birth_and_death() -> None:
 ])
 def test_structured_parts_state_birth_or_death(text: str, category: str) -> None:
     request = EventRewriteRequest(original_text=text, formatted_date="1.1", source_category=category)
-    parts, _ = build_structured_parts(request, [], "🕊️", 480)
+    parts, _ = build_structured_parts(request, "🕊️", 480)
     joined = " ".join(parts)
     assert ("bugün doğdu" if category == "births" else "bugün hayatını kaybetti") in joined
-    assert PERSON_QUESTION in joined
-    assert "Bu olayı daha önce duymuş muydunuz?" not in joined
+    assert "?" not in joined
 
 
 def test_guard_allows_birth_and_death_words_for_category() -> None:
@@ -67,47 +64,13 @@ def test_user_message_carries_source_kind() -> None:
     assert "Kaynak türü" not in AIService._build_source_bound_user_message(plain, "", False)
 
 
-@pytest.mark.parametrize("text", [
-    "Bir saldırıda 33 kişi öldü.",
-    "Bir silahlı kişi üç kişiyi öldürdü.",
-    "Bir kişi üç kişiyi öldürdü.",
-    "John F. Kennedy, Dallas'ta öldürüldü.",
-])
-def test_violent_deaths_are_events_without_category(text: str) -> None:
-    assert event_kind(text) == "event"
-
-
-def test_event_kind_uses_source_category() -> None:
-    assert event_kind("Gökhan Özen, Türk pop müzik şarkıcısı.", "births") == "person"
-    assert event_kind("Diego Maradona, futbolcu.", "deaths") == "person"
-    assert event_kind("Bir saldırıda 33 kişi öldü.", "events") == "event"
-    assert event_kind("Bir kişi öldü (ö. 1900)", "selected") == "person"
-    assert event_kind("Ali Veli (d. 1950)") == "person"
-    assert event_kind("Ali doğdu") == "person"
-
-
-def test_closing_question_matches_kind() -> None:
-    assert choose_fallback_question([], "Gökhan Özen, şarkıcı.", "", "births") == PERSON_QUESTION
-    assert choose_fallback_question([], "Bir kazada 33 kişi öldü.", "", "events") in EVENT_QUESTIONS
-    assert choose_fallback_question([], "Bir kişi üç kişiyi öldürdü.") in EVENT_QUESTIONS
-
-
-def test_lone_question_is_merged_and_extra_tarih_removed() -> None:
+def test_model_question_is_dropped_and_extra_tarih_removed() -> None:
     blocks = ["Olay bir kasım günü oldu.", "Sonuçları büyüdü #tarih ve sürdü.", "Model sorusu?"]
-    parts = AIService._assemble_source_bound_parts("🕊️", blocks, "28.11", QUESTION, 480)
+    parts = AIService._assemble_source_bound_parts("🕊️", blocks, "28.11")
     assert len(parts) == 2
     assert parts[0].count("#tarih") == 1
     assert "#tarih" not in parts[1]
-    assert parts[1].endswith(f"\n\n{QUESTION}")
-    assert parts[1] != QUESTION
-
-
-def test_question_dropped_when_it_does_not_fit_and_never_alone() -> None:
-    blocks = ["Olay bir kasım günü oldu.", "Sonuç " + "x" * 40, "Model sorusu?"]
-    parts = AIService._assemble_source_bound_parts("🕊️", blocks, "28.11", QUESTION, 60)
-    assert all(QUESTION not in part for part in parts)
-    single = AIService._assemble_source_bound_parts("🕊️", ["Olay oldu.", "Soru?"], "28.11", QUESTION, 480)
-    assert len(single) == 1 and single[0].endswith(QUESTION)
+    assert all("?" not in part for part in parts)
 
 
 @pytest.mark.parametrize("sentence", [

@@ -122,3 +122,18 @@ Use `python src/analytics.py --report-only` to read an already migrated DB witho
 Window selection time, Insights request start, Insights response observation and reply observation are distinct timestamps. Production uses a fresh UTC clock reading at each boundary; deterministic clocks remain injectable for tests. Replies never shift the recorded Insights observation time. An Insights response outside the allowed window remains in attempt history but cannot backfill the canonical window with current metrics.
 
 Reply pagination follows `paging.next`, not page length or the presence of an `after` cursor alone. Meta's [official Graph SDK](https://github.com/facebook/facebook-python-business-sdk/blob/main/facebook_business/api.py) notes that terminal pages may still have `after`; the [Meta Graph pagination documentation](https://developers.meta.com/vr/documentation/native/ps-subscriptions-s2s/) identifies absence of `paging.next` as completion. Empty/short pages with continuation are followed. Returned next URLs are validated against the expected endpoint and used only to recover the cursor. Repeated cursors, conflicting reply ownership, malformed metadata, unverified parent/ownership, and the 100-page limit produce `unknown`, without claiming a complete organic count.
+
+## Hazır gönderiler
+
+`prepared/posts.json` bir slotun olayını, metnini ve görselini belirler. Kayıt yoksa ya da bir kontrolden
+geçmezse normal akış çalışır; geçmişe her zaman Wikipedia olay cümlesi yazılır (tekrar koruması aynı).
+
+```json
+[{"date": "2026-12-16", "slot": "morning", "event_text": "Wikipedia olay cümlesi (birebir)", "year": 1921,
+  "source_url": "https://tr.wikipedia.org/wiki/...", "emoji": "🏛️",
+  "blocks": ["Olay (en çok 200 karakter)", "Arka plan (isteğe bağlı, en çok 260)"],
+  "image_url": "https://upload.wikimedia.org/..."}]
+```
+
+`slot`: `morning`, `noon` (yalnız Perşembe, Cuma, Pazar), `evening`. Sayılar ve özel adlar olayda veya
+bağlantılı sayfa özetlerinde geçmelidir; kapanış sorusu kullanılmaz.

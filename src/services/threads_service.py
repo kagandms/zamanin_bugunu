@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import json
+import os
 import re
 import time
 from typing import Awaitable, Callable, Optional
@@ -88,6 +89,27 @@ def _safe_graph_error_details(response: httpx.Response) -> str:
     return json.dumps(details, ensure_ascii=False, sort_keys=True)
 
 
+TOKEN_WARNING_DAYS = 10
+
+
+def _warn_token(message: str) -> None:
+    """Log a token problem and, on GitHub Actions, surface it on the run summary page."""
+    logger.warning(message)
+    if os.getenv("GITHUB_ACTIONS"):
+        print(f"::warning::{message}", flush=True)
+
+
+def _report_token_lifetime(expires_in: object, replaced: bool) -> None:
+    if not isinstance(expires_in, (int, float)):
+        _warn_token("Threads token refresh did not report expires_in.")
+    elif expires_in <= TOKEN_WARNING_DAYS * 86400:
+        _warn_token(f"Threads token expires in {int(expires_in // 86400)} days; renew THREADS_ACCESS_TOKEN.")
+    else:
+        logger.info(f"Threads token lifetime: {int(expires_in // 86400)} days.")
+    if replaced:
+        _warn_token("Threads refresh returned a different token; the stored secret may stop working.")
+
+
 _INLINE_TARIH_TAG = re.compile(r"[ \t]*#tarih\b", re.IGNORECASE)
 
 
@@ -114,16 +136,20 @@ class ThreadsService:
         return False
 
     async def refresh_access_token(self) -> Optional[str]:
-        """Refresh the configured long-lived Threads token."""
+        """Refresh the long-lived token and report its remaining lifetime; token values are never logged."""
         url = f"https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token={self.access_token}"
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.get(url)
-                if response.status_code == 200:
-                    return response.json().get("access_token")
-                logger.warning("Threads token refresh returned HTTP %s.", response.status_code)
-        except httpx.HTTPError as error:
-            logger.error("Threads token refresh failed (%s).", type(error).__name__)
+            if response.status_code != 200:
+                _warn_token(f"Threads token refresh returned HTTP {response.status_code}.")
+                return None
+            payload = response.json()
+            token = payload.get("access_token")
+            _report_token_lifetime(payload.get("expires_in"), bool(token) and token != self.access_token)
+            return token
+        except (httpx.HTTPError, ValueError) as error:
+            _warn_token(f"Threads token refresh failed ({type(error).__name__}).")
         return None
 
     async def _wait_for_container_status(

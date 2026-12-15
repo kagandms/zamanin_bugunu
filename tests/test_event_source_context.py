@@ -65,12 +65,7 @@ async def test_general_introductions_produce_only_the_original_event(
 
     parts, _, _ = await AIService().rewrite_event_safe(request)
 
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
-    assert len(parts) == 1
-    question = parts[0].rsplit("\n\n", 1)[1]
-    assert question in FALLBACK_QUESTIONS
-    assert parts[0] == f"🕊️ Tarihte Bugün ({request.formatted_date})\n\n{event} #tarih\n\n{question}"
+    assert parts == [f"🕊️ Tarihte Bugün ({request.formatted_date})\n\n{event} #tarih"]
     assert request.source_context is None
     assert request.source_url is None
 

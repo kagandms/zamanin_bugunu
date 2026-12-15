@@ -258,10 +258,8 @@ async def test_fallback_uses_only_relevant_bounded_source_context(
 
     parts, _, _ = await service.rewrite_event_safe(request)
 
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
     assert len(parts) == 1
-    assert parts[0].rsplit("\n\n", 1)[1] in FALLBACK_QUESTIONS
+    assert "?" not in parts[0]
     assert "Kaynak özeti" not in parts[0]
     assert "Bu paylaşımda" not in parts[0]
     assert len(parts[0]) <= 180

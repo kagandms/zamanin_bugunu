@@ -192,7 +192,7 @@ async def test_invalid_kars_generation_uses_curated_source_fallback(monkeypatch:
     assert "Türk Kurtuluş Savaşı sona erdi" not in combined_text
     assert "Kars'ta imzalandı" in combined_text
     assert "Batı Cephesi" in combined_text
-    assert service.prompt_version == "event-rewrite-v4+fact-guard-v7"
+    assert service.prompt_version == "event-rewrite-v4+fact-guard-v8"
     assert service.last_generation_type == "source_fallback:unsupported_signing_location,unsupported_war_scope"
     assert service.last_source_id == "ttk-library-541556+ttk-istiklal-harbi"
     assert "kutuphane.ttk.gov.tr" in service.last_source_url
@@ -300,9 +300,7 @@ async def test_unprofiled_model_output_is_source_bound_and_not_fact_checked(
     assert parts[0].startswith("🏛️ Tarihte Bugün (16.03.1921)\n\n")
     assert "#tarih" in parts[0]
     assert len(parts) == 1
-    from src.services.structured_fallback import FALLBACK_QUESTIONS
-
-    assert parts[0].split("\n\n")[-1] in FALLBACK_QUESTIONS
+    assert "?" not in parts[0]
     assert service.last_generation_type == "ai_source_bound"
     assert service.last_source_fact_status == "not_checked"
     assert service.prompt_version.startswith("event-rewrite-v5+")

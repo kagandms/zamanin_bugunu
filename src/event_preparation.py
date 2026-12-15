@@ -13,6 +13,9 @@ from src.core.logger import logger
 from src.data.models import EventReservation, EventSourceEvidenceData, PostMetadata
 from src.data.repository import HistoryRepository
 from src.data.source_evidence import build_source_evidence
+from src.prepared_posts import (
+    PREPARED_POSTS_PATH, PreparedPost, is_image_host, load_prepared_posts, prepared_problem, split_by_slot,
+)
 from src.services.ai_service import AIService
 from src.services.content_guard import (
     EventRewriteRequest, get_relevant_source_sentences, resolve_fact_profile, source_summary_sentences,
@@ -42,6 +45,7 @@ class EventRewrite:
     blocks: tuple[str, ...]
     image_prompt: str | None
     source_evidence: EventSourceEvidenceData
+    prepared_image: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +96,15 @@ def _rewrite_request(candidate: dict[str, object], observed: datetime) -> EventR
                    source_context=source.context) if source else request
 
 
+def _repeats_recent_event(candidate: dict[str, object], recent: list[tuple[str, int | None]]) -> bool:
+    """Same source page and year as a post of the last days: the same event under another sentence."""
+    year = str(candidate.get("year"))
+    titles = {source.title.replace("_", " ").casefold() for source in
+              (select_event_summary(candidate), select_event_source(candidate)) if source}
+    return any(title.casefold() in titles and (recent_year is None or str(recent_year) == year)
+               for title, recent_year in recent)
+
+
 def _selection_stop_reason(candidates: list[dict[str, object]], used_texts: list[str]) -> tuple[str, int]:
     used_count = sum(1 for item in candidates if item.get("text") in used_texts)
     if not candidates:
@@ -101,12 +114,50 @@ def _selection_stop_reason(candidates: list[dict[str, object]], used_texts: list
     return "selector_returned_none", used_count
 
 
+def _title_for_url(candidate: dict[str, object], url: str) -> str:
+    for page in candidate.get("pages") or []:
+        if ((page.get("content_urls") or {}).get("desktop") or {}).get("page") == url:
+            return str((page.get("titles") or {}).get("canonical") or page.get("title") or "")
+    return ""
+
+
+async def _prepared_rewrite(services: PreparationServices, history: HistoryRepository,
+                            post: PreparedPost, candidates: list[dict[str, object]],
+                            used_texts: list[str], observed: datetime) -> EventRewrite | None:
+    """The hand-written post for this slot, when its event is still live, unused and passes its checks."""
+    candidate = next((item for item in candidates if item.get("text") == post.event_text), None)
+    if candidate is None or post.event_text in used_texts or await history.exists(post.event_text):
+        logger.warning("Prepared post unused reason=event_unavailable slot={}", post.slot)
+        return None
+    request = _rewrite_request(candidate, observed)
+    problem = prepared_problem(post, request, candidate)
+    if problem:
+        logger.warning("Prepared post unused reason={} slot={}", problem, post.slot)
+        return None
+    candidate["_topic_category"] = ContentService.classify_topic(str(candidate["text"]))
+    title = _title_for_url(candidate, post.source_url)
+    blocks = services.ai.accept_prepared(request, post.emoji, post.blocks, title, post.source_url)
+    evidence = build_source_evidence(candidate, source_title=title, source_url=post.source_url,
+                                     used_sentences=source_summary_sentences(request))
+    logger.info("Prepared post used slot={}", post.slot)
+    return EventRewrite(candidate, tuple(blocks), None, evidence, post.image_url)
+
+
 async def _select_event(services: PreparationServices, history: HistoryRepository,
                         observed: datetime) -> EventRewrite:
     candidates = await services.content.fetch_events(observed.month, observed.day)
     used_texts = list(await history.get_todays_posts())
-    services.ai.recent_published_texts = list(await history.get_recent_published_texts())
     services.content.recent_topics = list(await history.get_recent_topic_titles(days=7))
+    fresh = [item for item in candidates if not _repeats_recent_event(item, services.content.recent_topics)]
+    if len(fresh) < len(candidates):
+        logger.info("Event candidates dropped reason=recent_repeat count={}", len(candidates) - len(fresh))
+    candidates = fresh
+    prepared, held_back = split_by_slot(load_prepared_posts(PREPARED_POSTS_PATH), observed)
+    if prepared:
+        rewrite = await _prepared_rewrite(services, history, prepared, candidates, used_texts, observed)
+        if rewrite:
+            return rewrite
+    used_texts.extend(held_back)
     for attempt in range(5):
         candidate = await services.content.select_best_event(candidates, used_texts)
         if not candidate:
@@ -167,7 +218,7 @@ def _rewrite_rejection(candidate: dict[str, object], blocks: list[str], generati
 
 
 def _used_source_sentences(request: EventRewriteRequest, generation_type: str) -> tuple[str, ...]:
-    if generation_type == "ai_source_bound":
+    if generation_type in ("ai_source_bound", "prepared"):
         return source_summary_sentences(request)
     if generation_type.startswith("source_fallback:") and not generation_type.endswith(":source_context"):
         return ()
@@ -189,7 +240,7 @@ def _used_source_sentences(request: EventRewriteRequest, generation_type: str) -
 # Conflict and politics events never use a flag, emblem, leader portrait or poster as the picture:
 # a single side's symbol would take that side in a post that tells both sides' story.
 CONFLICT_TOPICS = ("SAVAS_ASKERI", "SIYASET")
-BLOCKED_IMAGE_KEYS = ("flag_of", "coat_of_arms", "emblem", "portrait", "poster", "propaganda")
+BLOCKED_IMAGE_KEYS = ("flag_of", "coat_of_arms", "emblem", "logo", "portrait", "poster", "propaganda")
 _IMAGE_FIELDS = (("thumbnail", "wikipedia_thumbnail"), ("originalimage", "wikipedia_original"))
 
 
@@ -198,15 +249,57 @@ def is_blocked_image(url: str) -> bool:
     return any(key in lowered for key in BLOCKED_IMAGE_KEYS)
 
 
+_ROLE_WORDS = (
+    r"(?:siyasetçi|politikacı|devlet adamı|cumhurbaşkanı?|başkanı?|başbakan[ıi]?|bakanı?|padişah[ıi]?|sultan[ıi]?|kral[ıi]?|"
+    r"kraliçe(?:si)?|imparator(?:u|içe|içesi)?|general[i]?|mareşal[i]?|amiral[i]?|komutan[ıi]?|subay[ıi]?|asker|"
+    r"lider[i]?|diktatör[ü]?|hükümdar[ıi]?|şah[ıi]?|halife(?:si)?|sadrazam[ıi]?|paşa|diplomat|devrimci)"
+)
+_DESCRIBED_LEADER = re.compile(rf"\b{_ROLE_WORDS}\W*$", re.IGNORECASE)  # "Bosnalı siyasetçi", not "... başkenti"
+_NAMED_ROLE = re.compile(rf"\b{_ROLE_WORDS}\b", re.IGNORECASE)
+_LIFE_DATES = re.compile(r"\((?:d|ö)\.\s")
+
+
+def is_person_page(page: dict[str, object]) -> bool:
+    """True when a linked page is about a single leader, so its picture shows one side."""
+    description = re.sub(r"\([^)]*\)", "", str(page.get("description") or "")).strip()
+    if description:
+        return bool(_DESCRIBED_LEADER.search(description))
+    opening = str(page.get("extract") or "")[:200]
+    return bool(_LIFE_DATES.search(opening) or _NAMED_ROLE.search(opening.split(". ")[0]))
+
+
 def _neutral_image(candidate: dict[str, object]) -> tuple[str, str] | None:
-    """Maps first, then other photographs from any linked page; None when every image is a side's symbol."""
+    """Maps first, then other photographs from any linked page; None when every image is a side's symbol.
+
+    A birth or death is about its own person, so person pages are only skipped for other events.
+    """
+    own_person = candidate.get("_category") in ("births", "deaths")
     options = [
         (page[field]["source"], source)
         for page in candidate.get("pages") or [] for field, source in _IMAGE_FIELDS
         if page.get(field) and page[field].get("source") and not is_blocked_image(page[field]["source"])
+        and (own_person or not is_person_page(page))
     ]
     options.sort(key=lambda option: "map" not in unquote(option[0]).lower())
     return options[0] if options else None
+
+
+def _prepared_image(rewrite: EventRewrite) -> str | None:
+    """The record's picture, unless it is off Wikimedia or breaks the conflict picture rules."""
+    url = rewrite.prepared_image
+    if not is_image_host(url):
+        return None
+    candidate = rewrite.candidate
+    if candidate.get("_topic_category") not in CONFLICT_TOPICS:
+        return url
+    if is_blocked_image(url):
+        return None
+    if candidate.get("_category") not in ("births", "deaths") and any(
+        url in {(page.get(field) or {}).get("source") for field, _ in _IMAGE_FIELDS}
+        for page in candidate.get("pages") or [] if is_person_page(page)
+    ):
+        return None
+    return url
 
 
 def _choose_image(rewrite: EventRewrite) -> tuple[str | None, str]:
@@ -337,8 +430,11 @@ async def prepare_event(services: PreparationServices, history: HistoryRepositor
                         observed: datetime) -> PreparedEvent:
     """Prepare existing guarded content/media without making social publication calls."""
     rewrite = await _select_event(services, history, observed)
-    url, image_source = _choose_image(rewrite)
-    image = PreparedImage(url, await services.image.download_image(url) if url else None, image_source)
+    url = _prepared_image(rewrite)
+    image = PreparedImage(url, await services.image.download_image(url) if url else None, "prepared")
+    if image.filename is None:
+        url, image_source = _choose_image(rewrite)
+        image = PreparedImage(url, await services.image.download_image(url) if url else None, image_source)
     blocks = tuple(block if len(block) <= settings.MAX_THREAD_LENGTH else
         block[:settings.MAX_THREAD_LENGTH - 3] + "..." for block in rewrite.blocks)[:3]
     # Render before D-03 collapses the thread so the card keeps the ARKA PLAN context block.

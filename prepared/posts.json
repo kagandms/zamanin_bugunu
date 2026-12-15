@@ -1,0 +1,411 @@
+[
+ {
+  "date": "2026-12-16",
+  "slot": "morning",
+  "event_text": "Romanya Devrimi başladı.",
+  "year": 1989,
+  "source_url": "https://tr.wikipedia.org/wiki/Romanya_Devrimi",
+  "emoji": "🌍",
+  "blocks": [
+   "16 Aralık 1989'da Romanya'da Çavuşesku yönetimine karşı devrim başladı.",
+   "Devlet başkanı Nikolay Çavuşesku, halk ve Rumen ordusu tarafından iktidardan indirildi. Doğu Bloku'nda iktidarın kanlı biçimde değiştiği tek ülke Romanya oldu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Revolutia_Bucuresti_1989_000.JPG/330px-Revolutia_Bucuresti_1989_000.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-16",
+  "slot": "evening",
+  "event_text": "Osman Hamdi Bey'in \"Kaplumbağa Terbiyecisi\" adlı tablosu rekor fiyatla satıldı: 1 milyar 750 milyon lira.",
+  "year": 1990,
+  "source_url": "https://tr.wikipedia.org/wiki/Kaplumba%C4%9Fa_Terbiyecisi",
+  "emoji": "🎭",
+  "blocks": [
+   "Osman Hamdi Bey'in tablosu 1990'da rekor fiyata satıldı: \"Kaplumbağa Terbiyecisi\" için 1 milyar 750 milyon lira.",
+   "Tablonun adı, Osmanlı Ressamlar Cemiyeti'nin gazetesinde \"Kaplumbağalar ve Adam\" olarak geçer. Bugün bilinen adı ise sonradan yaygınlaştı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Osman_Hamdi_Bey_-_The_Tortoise_Trainer_-_Google_Art_Project.jpg/330px-Osman_Hamdi_Bey_-_The_Tortoise_Trainer_-_Google_Art_Project.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-17",
+  "slot": "morning",
+  "event_text": "Kasım 1934 tarihli Kanun'la Kemal öz adlı Cumhurbaşkanına verilen \"Atatürk\" soyadının veya bunun başına ve sonuna söz konarak yapılan adların hiçbir kimse tarafından öz ve soyadı olarak alınamayacağına dair Kanun, TBMM'de kabul edildi.",
+  "year": 1934,
+  "source_url": "https://tr.wikipedia.org/wiki/Mustafa_Kemal_Atat%C3%BCrk",
+  "emoji": "🏛️",
+  "blocks": [
+   "\"Atatürk\" soyadı yalnız bir kişiye ait olacaktı: TBMM, bu adın başka hiç kimse tarafından alınamayacağını kanunla kabul etti.",
+   "Kanun, başına veya sonuna söz eklenerek yapılan adları da kapsıyordu."
+  ]
+ },
+ {
+  "date": "2026-12-17",
+  "slot": "noon",
+  "event_text": "II. Meşrutiyet'in ilanından sonraki seçilen yeni Osmanlı Meclis-i Mebusanı ilk toplantısını yaptı.",
+  "year": 1908,
+  "source_url": "https://tr.wikipedia.org/wiki/Meclis-i_Meb%C3%BBsan_3._d%C3%B6nem_mebuslar%C4%B1_listesi",
+  "emoji": "🏛️",
+  "blocks": [
+   "1908'de seçilen yeni Osmanlı Meclis-i Mebusanı, II. Meşrutiyet'in ilanından sonra 17 Aralık 1908'de ilk toplantısını yaptı.",
+   "II. Meşrutiyet, Osmanlı Anayasası'nın 30 yıl askıda kaldıktan sonra 23 Temmuz 1908'de yeniden ilan edilmesiyle başlamıştı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/1908-mesrutiyet.jpg/330px-1908-mesrutiyet.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-18",
+  "slot": "morning",
+  "event_text": "Şeyh Bedreddin, Osmanlı mutasavvıf, filozof ve kazasker (Şeyh Bedreddin İsyanı diye bilinen ayaklanmanın lideri) (d. 1359)",
+  "year": 1420,
+  "source_url": "https://tr.wikipedia.org/wiki/%C5%9Eeyh_Bedreddin",
+  "emoji": "🏛️",
+  "blocks": [
+   "Osmanlı kazaskeri ve mutasavvıf Şeyh Bedreddin, 18 Aralık 1420'de hayatını kaybetti.",
+   "Bedreddin, Yıldırım Bayezid'in oğulları arasındaki taht mücadeleleri sırasında Şehzade Musa Çelebi'nin kazaskerliğini üstlenmişti; Şeyh Bedreddin İsyanı diye bilinen ayaklanmanın lideriydi."
+  ]
+ },
+ {
+  "date": "2026-12-18",
+  "slot": "noon",
+  "event_text": "Göktürk-2 keşif uydusu uzaya fırlatıldı.",
+  "year": 2012,
+  "source_url": "https://tr.wikipedia.org/wiki/G%C3%B6kt%C3%BCrk-2",
+  "emoji": "🔬",
+  "blocks": [
+   "Göktürk-2 keşif uydusu 2012'de uzaya fırlatıldı.",
+   "TÜBİTAK UZAY ve TAI iş birliğiyle geliştirilen uydu, Çin'deki Jiuquan Fırlatma Üssü'nden yola çıktı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/TaiIDEF2015_%288%29.JPG/330px-TaiIDEF2015_%288%29.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-18",
+  "slot": "evening",
+  "event_text": "Rusya ile Türkiye arasında Erzincan Antlaşması yapıldı.",
+  "year": 1917,
+  "source_url": "https://tr.wikipedia.org/wiki/Erzincan_M%C3%BCtarekesi",
+  "emoji": "🕊️",
+  "blocks": [
+   "18 Aralık 1917'de Osmanlı İmparatorluğu ile Sovyet Rusya arasında Erzincan Mütarekesi imzalandı.",
+   "Bu bırakışma, Kafkas Cephesi'ndeki savaşları sona erdirdi."
+  ]
+ },
+ {
+  "date": "2026-12-19",
+  "slot": "morning",
+  "event_text": "Uluslararası Cumhuriyet Halter Turnuvası'nda Naim Süleymanoğlu, ilk kez millî mayoyu giydi. 60 kiloda koparma (150 kg), silkme (188,5 kg) ve toplamda (337,5 kg) kendisine ait Dünya rekorlarını yeniledi.",
+  "year": 1987,
+  "source_url": "https://tr.wikipedia.org/wiki/Naim_S%C3%BCleymano%C4%9Flu",
+  "emoji": "🌍",
+  "blocks": [
+   "Naim Süleymanoğlu 1987'de ilk kez millî mayoyu giydi ve 60 kiloda koparma, silkme ve toplamda kendi dünya rekorlarını yeniledi.",
+   "Kariyerinde yedi dünya şampiyonluğu ve üç olimpiyat altını kazanan halterci, toplam 46 dünya rekoru kırdı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/tr/thumb/e/e6/Naim-suleymanoglu_4451-1080x630.jpg/330px-Naim-suleymanoglu_4451-1080x630.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-19",
+  "slot": "evening",
+  "event_text": "Osmanlı sadrazamı Mütercim Rüştü Paşa, yaşlılığını ve sağlık sorunlarını gerekçe göstererek görevinden istifa etti. Aynı gün Midhat Paşa, sultan II. Abdülhamid tarafından sadrazamlığa getirildi.",
+  "year": 1876,
+  "source_url": "https://tr.wikipedia.org/wiki/M%C3%BCtercim_R%C3%BC%C5%9Fd%C3%BC_Pa%C5%9Fa",
+  "emoji": "🏛️",
+  "blocks": [
+   "Osmanlı sadrazamı Mütercim Rüştü Paşa yaşlılığını ve sağlık sorunlarını gerekçe göstererek 19 Aralık 1876'da istifa etti, aynı gün Midhat Paşa sadrazamlığa getirildi.",
+   "Midhat Paşa, II. Abdülhamid'in 23 Aralık 1876'da ilan ettiği Kanun-ı Esasi'nin mimarlarından biriydi."
+  ]
+ },
+ {
+  "date": "2026-12-20",
+  "slot": "morning",
+  "event_text": "Rodos'un Fethi: Kanuni Sultan Süleyman, Rodos Şövalyeleri'nin teslimiyetini kabul etti ve adayı boşaltmalarına izin verdi. Şövalyeler daha sonra Malta'ya yerleşti.",
+  "year": 1522,
+  "source_url": "https://tr.wikipedia.org/wiki/I._S%C3%BCleyman",
+  "emoji": "⚔️",
+  "blocks": [
+   "Kanuni Sultan Süleyman 1522'de Rodos Şövalyeleri'nin teslimiyetini kabul etti ve adayı boşaltmalarına izin verdi.",
+   "Rodos'tan ayrılan şövalyeler daha sonra Malta'ya yerleşti."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/OttomanJanissariesAndDefendingKnightsOfStJohnSiegeOfRhodes1522.jpg/960px-OttomanJanissariesAndDefendingKnightsOfStJohnSiegeOfRhodes1522.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-20",
+  "slot": "evening",
+  "event_text": "1954 seçimlerinden sonra DP'den ayrılan bazı milletvekilleri Hürriyet Partisi'ni kurdu.",
+  "year": 1955,
+  "source_url": "https://tr.wikipedia.org/wiki/H%C3%BCrriyet_Partisi",
+  "emoji": "🏛️",
+  "blocks": [
+   "20 Aralık 1955'te Demokrat Parti'den ihraç edilen ya da istifa eden 19 milletvekili, ispat hakkı meselesinde parti yönetimiyle ters düştükten sonra Hürriyet Partisi'ni kurdu.",
+   "Demokrat Parti, 1950, 1954 ve 1957 seçimlerini kazanmış ve 10 yıl boyunca iktidar olmuştu."
+  ]
+ },
+ {
+  "date": "2026-12-21",
+  "slot": "morning",
+  "event_text": "İlk uzun, sesli ve renkli çizgi film olan ve Walt Disney'in yapımcılığındaki, Pamuk Prenses ve Yedi Cüceler'in galası yapıldı.",
+  "year": 1937,
+  "source_url": "https://tr.wikipedia.org/wiki/Pamuk_Prenses_ve_Yedi_C%C3%BCceler_(film%2C_1937)",
+  "emoji": "🎭",
+  "blocks": [
+   "Walt Disney'in yapımcılığındaki \"Pamuk Prenses ve Yedi Cüceler\" 1937'de ilk kez gösterildi.",
+   "Film, sinema tarihinde Amerika'nın sesli ve renkli ilk uzun animasyonu oldu."
+  ],
+  "image_url": "https://upload.wikimedia.org/wikipedia/tr/d/d4/Snow_White_1937_poster.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "date": "2026-12-21",
+  "slot": "evening",
+  "event_text": "Jüpiter ve Satürn arasında büyük kavuşum yaşandı. Bu, 1623'ten beri iki gezegen arasındaki en yakın kavuşumdu.",
+  "year": 2020,
+  "source_url": "https://tr.wikipedia.org/wiki/B%C3%BCy%C3%BCk_kavu%C5%9Fum",
+  "emoji": "🔬",
+  "blocks": [
+   "2020'de Jüpiter ile Satürn gökyüzünde 1623'ten beri görülen en yakın buluşmalarını yaşadı.",
+   "\"Büyük kavuşum\" denen bu olay, yaklaşık her 20 yılda bir Jüpiter yörüngesinde Satürn'e yetiştiğinde meydana gelir."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/TheGreatConjunction2020.png/330px-TheGreatConjunction2020.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-22",
+  "slot": "morning",
+  "event_text": "Yüzbaşı Alfred Dreyfus'un haksız yere casusluk suçuyla yargılandığı Dreyfus davası, Fransa'da başladı.",
+  "year": 1894,
+  "source_url": "https://tr.wikipedia.org/wiki/Dreyfus_Olay%C4%B1",
+  "emoji": "🌍",
+  "blocks": [
+   "1894'te Fransa'da Yüzbaşı Alfred Dreyfus casuslukla itham edilerek yargılandı.",
+   "Bu dava ve ardından gelişen olaylar tarihe Dreyfus Olayı adıyla geçti."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/J%E2%80%99accuse.jpg/330px-J%E2%80%99accuse.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-22",
+  "slot": "evening",
+  "event_text": "Itō Hirobumi, ilk Japonya Başbakanı olarak atandı.",
+  "year": 1885,
+  "source_url": "https://tr.wikipedia.org/wiki/It%C5%8D_Hirobumi",
+  "emoji": "🌍",
+  "blocks": [
+   "Itō Hirobumi 1885'te Japonya'nın ilk başbakanı olarak atandı.",
+   "Meiji Anayasası'nın hazırlanmasında, Ulusal Meclis'in ve Japon kabine sisteminin kurulmasında merkezi bir rol oynadı."
+  ]
+ },
+ {
+  "date": "2026-12-23",
+  "slot": "morning",
+  "event_text": "Osmanlı İmparatorluğu'nda Birinci Meşrutiyet ilan edildi.",
+  "year": 1876,
+  "source_url": "https://tr.wikipedia.org/wiki/Birinci_Me%C5%9Frutiyet",
+  "emoji": "🏛️",
+  "blocks": [
+   "Osmanlı İmparatorluğu 1876'da anayasal monarşiye geçti: Birinci Meşrutiyet ilan edildi.",
+   "II. Abdülhamid döneminde başlayan bu süreç, anayasal monarşi rejiminin ilk dönemiydi."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/London_news_c1877_-_scanned_constantinopole%281996%29-Opening_of_the_first_parlement.png/330px-London_news_c1877_-_scanned_constantinopole%281996%29-Opening_of_the_first_parlement.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-23",
+  "slot": "evening",
+  "event_text": "Joseph Murray, ilk başarılı böbrek naklini gerçekleştirdi.",
+  "year": 1954,
+  "source_url": "https://tr.wikipedia.org/wiki/Joseph_Murray",
+  "emoji": "🔬",
+  "blocks": [
+   "Joseph Murray 1954'te ilk başarılı böbrek naklini gerçekleştirdi.",
+   "Nakil, tek yumurta ikizleri Richard ve Ronald Herrick arasında yapıldı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Kidtransplant.svg/960px-Kidtransplant.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-24",
+  "slot": "morning",
+  "event_text": "Giuseppe Verdi'nin Aida operasının ilk gösterimi yapıldı.",
+  "year": 1871,
+  "source_url": "https://tr.wikipedia.org/wiki/Aida",
+  "emoji": "🎭",
+  "blocks": [
+   "Giuseppe Verdi'nin \"Aida\" operası 1871'de ilk kez sahnelendi.",
+   "Dört perdelik eserin prömiyeri, Kahire'deki Hidivlik Opera evinde Giovanni Bottesini yönetiminde yapıldı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Giuseppe_Verdi_by_Giovanni_Boldini.jpg/330px-Giuseppe_Verdi_by_Giovanni_Boldini.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-24",
+  "slot": "noon",
+  "event_text": "Musul Atabeyi İmadeddin Zengi, Urfa'yı fethederek Urfa Kontluğu'na son verdi.",
+  "year": 1144,
+  "source_url": "https://tr.wikipedia.org/wiki/I._%C4%B0m%C3%A2d%C3%BCddin_Zeng%C3%AE",
+  "emoji": "⚔️",
+  "blocks": [
+   "Musul Atabeyi İmadeddin Zengi 1144'te Urfa'yı ele geçirdi ve Urfa Kontluğu'na son verdi.",
+   "Zengi, Büyük Selçuklu Devleti'nin Musul ve Haleb atabeyi ve Zengi hanedanının kurucusuydu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Zengid_territory.png/330px-Zengid_territory.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-24",
+  "slot": "evening",
+  "event_text": "Erken genel seçim yapıldı. Refah Partisi seçimden birinci parti olarak çıktı, ikinciliği milletvekili sayısı bakımından DYP, oy oranı açısından ANAP aldı.",
+  "year": 1995,
+  "source_url": "https://tr.wikipedia.org/wiki/1995_T%C3%BCrkiye_genel_se%C3%A7imleri",
+  "emoji": "🏛️",
+  "blocks": [
+   "24 Aralık 1995'te yapılan erken genel seçimde Refah Partisi birinci parti oldu; ikinciliği milletvekili sayısında DYP, oy oranında ANAP aldı.",
+   "Seçimde %10'luk ülke barajı uygulandı ve 29.189.146 seçmen 138.608 sandıkta oy kullandı."
+  ]
+ },
+ {
+  "date": "2026-12-25",
+  "slot": "morning",
+  "event_text": "Tim Berners-Lee; HTML ve World Wide Web'in temellerini attı. İlk defa iki bilgisayar arasında hypertext teknolojisi kullanılarak sunucu bağlantısı gerçekleştirildi.",
+  "year": 1990,
+  "source_url": "https://tr.wikipedia.org/wiki/World_Wide_Web",
+  "emoji": "🔬",
+  "blocks": [
+   "Tim Berners-Lee 1990'da World Wide Web'in temellerini attı: hypertext ile iki bilgisayar arasında ilk sunucu bağlantısı kuruldu.",
+   "World Wide Web, internette birbirine bağlantılı web sayfalarından oluşan bir bilgi sistemidir."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Sir_Tim_Berners-Lee_%28cropped%29.jpg/330px-Sir_Tim_Berners-Lee_%28cropped%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-25",
+  "slot": "noon",
+  "event_text": "İsmet İnönü, Türkiye'nin 2. Cumhurbaşkanı (d. 1884)",
+  "year": 1973,
+  "source_url": "https://tr.wikipedia.org/wiki/%C4%B0smet_%C4%B0n%C3%B6n%C3%BC",
+  "emoji": "🏛️",
+  "blocks": [
+   "Türkiye'nin 2. Cumhurbaşkanı İsmet İnönü, 25 Aralık 1973'te hayatını kaybetti.",
+   "İnönü, 1938'den 1950'ye kadar cumhurbaşkanlığı yaptı; Atatürk'ün ölümünün ardından 1972'ye kadar CHP genel başkanlığını yürüttü."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Inonu_Ismet_%28cropped%29.jpg/330px-Inonu_Ismet_%28cropped%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-25",
+  "slot": "evening",
+  "event_text": "Japon İmparatoru Taişo'nun ölümü üzerine, oğlu Hirohito İmparator oldu.",
+  "year": 1926,
+  "source_url": "https://tr.wikipedia.org/wiki/Hirohito",
+  "emoji": "🌍",
+  "blocks": [
+   "Japonya'da 1926'da İmparator Taişo öldü ve tahta oğlu Hirohito geçti.",
+   "Hirohito'nun dönemi, Japon milliyetçiliği ve militarizminin yükselişine ve ülkenin II. Dünya Savaşı'na girmesine sahne oldu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Emperor_Taish%C5%8D.jpg/960px-Emperor_Taish%C5%8D.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-26",
+  "slot": "morning",
+  "event_text": "Türkiye, bir kanunla Gregoryen takvime geçti.",
+  "year": 1925,
+  "source_url": "https://tr.wikipedia.org/wiki/Miladi_takvim",
+  "emoji": "🏛️",
+  "blocks": [
+   "Türkiye 1925'te çıkarılan bir kanunla Gregoryen takvime geçti.",
+   "Miladi takvim olarak da bilinen bu sistem, Jülyen takviminin yerine Papa XIII. Gregorius tarafından yaptırılmıştı."
+  ],
+  "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4c/1911_Ottoman_Calendar.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "date": "2026-12-26",
+  "slot": "evening",
+  "event_text": "Hint Okyanusu tabanında meydana gelen 9,1 büyüklüğündeki depremin yarattığı tsunami, Güneydoğu Asya'da okyanusa kıyısı bulunan 13 ülkede 200.000'den fazla kişinin ölümüne veya kaybolmasına yol açtı. Yalnızca Endonezya'da 128.000 kişi öldü.",
+  "year": 2004,
+  "source_url": "https://tr.wikipedia.org/wiki/2004_Hint_Okyanusu_depremi_ve_tsunamisi",
+  "emoji": "🌍",
+  "blocks": [
+   "26 Aralık 2004'te merkezi Endonezya'nın Sumatra adasının batı kıyısı açıklarında olan 9,1 büyüklüğündeki deprem, Güneydoğu Asya'da büyük bir tsunami yarattı.",
+   "Tsunami, okyanusa kıyısı bulunan ülkelerde 200.000'den fazla kişinin ölümüne veya kaybolmasına yol açtı."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/US_Navy_050102-N-9593M-040_A_village_near_the_coast_of_Sumatra_lays_in_ruin_after_the_Tsunami_that_struck_South_East_Asia.jpg/330px-US_Navy_050102-N-9593M-040_A_village_near_the_coast_of_Sumatra_lays_in_ruin_after_the_Tsunami_that_struck_South_East_Asia.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": "morning",
+  "event_text": "Erzincan Depremi: Türkiye'nin Erzincan ilinde Richter ölçeğine göre 8 büyüklüğünde bir deprem oldu; 32.962 kişi hayatını kaybetti, yaklaşık 100 bin kişi yaralandı.",
+  "year": 1939,
+  "source_url": "https://tr.wikipedia.org/wiki/1939_Erzincan_depremi",
+  "emoji": "🌍",
+  "blocks": [
+   "1939 Erzincan depreminde resmî sayılara göre 32 bin 968 kişi hayatını kaybetti, 100 binden fazla kişi yaralandı.",
+   "116 bin 720 bina tamamen yıkıldı."
+  ],
+  "image_url": "https://upload.wikimedia.org/wikipedia/tr/1/1d/B%C3%BCy%C3%BCk_Erzincan_Depremi_1939.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": "noon",
+  "event_text": "Ay'a ilk insanlı uçuşu gerçekleştiren Apollo 8 Dünya'ya döndü.",
+  "year": 1968,
+  "source_url": "https://tr.wikipedia.org/wiki/Apollo_8",
+  "emoji": "🔬",
+  "blocks": [
+   "Ay'a ilk insanlı uçuşu yapan Apollo 8, 1968'de Dünya'ya döndü.",
+   "Mürettebat Ay'a inmeden çevresinde on kez döndü ve Ay'ın uzak tarafını kendi gözleriyle gören ilk insanlar oldu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/NASA-Apollo8-Dec24-Earthrise.jpg/330px-NASA-Apollo8-Dec24-Earthrise.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-27",
+  "slot": "evening",
+  "event_text": "İngiliz doğa bilimci Charles Darwin'in içinde olduğu \"Beagle\" adlı keşif gemisi yola koyuldu.",
+  "year": 1831,
+  "source_url": "https://tr.wikipedia.org/wiki/Charles_Darwin",
+  "emoji": "🔬",
+  "blocks": [
+   "İngiliz doğa bilimci Charles Darwin'in içinde olduğu Beagle adlı keşif gemisi 27 Aralık 1831'de yola çıktı.",
+   "HMS Beagle, Darwin'in evrim kuramını oluşturmasına temel olan araştırma gezisine çıktığı İngiliz Kraliyet Donanması gemisiydi."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/HMSBeagle.jpg/330px-HMSBeagle.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-28",
+  "slot": "morning",
+  "event_text": "Lumière kardeşler, tarihteki ilk ücretli sinema sunumunu gerçekleştirdi.",
+  "year": 1895,
+  "source_url": "https://tr.wikipedia.org/wiki/Auguste_ve_Louis_Lumi%C3%A8re",
+  "emoji": "🎭",
+  "blocks": [
+   "28 Aralık 1895'te Lumière kardeşler ücretli bir sinema sunumu gerçekleştirdi.",
+   "Sinematograf cihazı, Edison'un kinematoskopunun aksine, aynı anda birden fazla kişinin film izlemesine olanak tanıyordu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Fratelli_Lumiere.jpg/330px-Fratelli_Lumiere.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-28",
+  "slot": "evening",
+  "event_text": "Aleksandr Soljenitsin, Sovyet hapishanelerini anlattığı \"Gulag Takımadaları\" adlı eserini yayımladı.",
+  "year": 1973,
+  "source_url": "https://tr.wikipedia.org/wiki/Gulag_Tak%C4%B1madalar%C4%B1",
+  "emoji": "🎭",
+  "blocks": [
+   "Aleksandr Soljenitsin 1973'te Sovyet hapishanelerini anlattığı \"Gulag Takımadaları\"nı yayımladı.",
+   "Yazar anlatısını raporlardan, röportajlardan, günlüklerden, hukuk belgelerinden ve kendi mahkûmiyet deneyiminden yararlanarak kurdu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Aleksandr_Solzhenitsyn_1974crop.jpg/330px-Aleksandr_Solzhenitsyn_1974crop.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-29",
+  "slot": "morning",
+  "event_text": "Türkiye ile Yunanistan arasında Kardak Krizi çıktı.",
+  "year": 1995,
+  "source_url": "https://tr.wikipedia.org/wiki/Kardak_Krizi",
+  "emoji": "🌍",
+  "blocks": [
+   "Türkiye ile Yunanistan 1995'te Kardak Krizi ile karşı karşıya geldi.",
+   "Kriz, Figen Akat adlı Türk kargo gemisinin Kardak Kayalıkları'nda karaya oturmasının ardından Türk ve Yunan ekiplerinin anlaşmazlığından doğdu."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Imia_with_legends_tr.svg/langtr-330px-Imia_with_legends_tr.svg.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ {
+  "date": "2026-12-29",
+  "slot": "evening",
+  "event_text": "Hırvatistan'da Petrinja depremi meydana geldi.",
+  "year": 2020,
+  "source_url": "https://tr.wikipedia.org/wiki/2020_Petrinja_depremi",
+  "emoji": "🌍",
+  "blocks": [
+   "29 Aralık 2020'de Hırvatistan'ın Petrinja şehri yakınında 6,4 büyüklüğünde deprem meydana geldi.",
+   "Deprem Slovenya, Avusturya, Bosna-Hersek ve Sırbistan'da da hissedildi; Petrinja belediye başkanı şehrin yarısının yıkıldığını söyledi."
+  ],
+  "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/2020-12-29_Petrinja%2C_Croatia_M6.4_earthquake_shakemap_%28USGS%29.jpg/330px-2020-12-29_Petrinja%2C_Croatia_M6.4_earthquake_shakemap_%28USGS%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ }
+]
