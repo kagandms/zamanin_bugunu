@@ -124,3 +124,39 @@ def test_repository_file_is_valid_and_has_one_record_per_slot() -> None:
 def test_prepared_picture_must_be_on_wikimedia(url: str, allowed: bool) -> None:
     rewrite = preparation.EventRewrite(_candidate(), (), None, None, url)
     assert (preparation._prepared_image(rewrite) == url) is allowed
+
+
+def test_event_day_in_the_text_is_not_an_invented_number() -> None:
+    from src.prepared_posts import prepared_problem
+    from src.services.content_guard import EventRewriteRequest
+    candidate = _candidate()
+    request = EventRewriteRequest(EVENT, "16.12.1921", "1921")
+    base = {"date": "2026-12-16", "slot": "morning", "event_text": EVENT, "year": "1921", "source_url": URL}
+    from src.prepared_posts import PreparedPost
+    same_day = PreparedPost(**base, blocks=("Ankara Antlaşması 16 Aralık 1921'de imzalandı.",))
+    other_day = PreparedPost(**base, blocks=("Ankara Antlaşması 17 Aralık 1921'de imzalandı.",))
+    assert prepared_problem(same_day, request, candidate) is None
+    assert prepared_problem(other_day, request, candidate) == "unsupported_number"
+
+
+def test_every_repository_record_is_well_formed_offline() -> None:
+    """Live checks (source text, numbers, names) run at publication; these hold without a network."""
+    from datetime import date
+    from urllib.parse import urlsplit
+    from src.prepared_posts import (
+        MAX_CONTEXT_CHARS, MAX_HEADLINE_CHARS, is_image_host,
+    )
+    from src.publication_policy import is_noon_day
+    from src.services.ai_service import EMOJI_CHOICES
+
+    for post in load_prepared_posts(PREPARED_POSTS_PATH):
+        day = date.fromisoformat(post.date)
+        assert post.slot in ("morning", "noon", "evening")
+        assert post.slot != "noon" or is_noon_day(day), post
+        assert post.emoji in EMOJI_CHOICES
+        assert urlsplit(post.source_url).hostname == "tr.wikipedia.org"
+        assert post.image_url is None or is_image_host(post.image_url)
+        assert 1 <= len(post.blocks) <= 2
+        assert len(post.blocks[0]) <= MAX_HEADLINE_CHARS
+        assert len(post.blocks[-1]) <= (MAX_CONTEXT_CHARS if len(post.blocks) == 2 else MAX_HEADLINE_CHARS)
+        assert not any("?" in block for block in post.blocks), "no closing question in any record"

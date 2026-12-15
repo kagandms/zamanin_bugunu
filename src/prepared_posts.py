@@ -6,6 +6,7 @@ otherwise publication continues with the normal selection and generation flow.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,7 @@ from src.services.content_guard import (
 PREPARED_POSTS_PATH = Path(__file__).resolve().parent.parent / "prepared" / "posts.json"
 MAX_HEADLINE_CHARS = 200  # longer texts are cut with "…" on the history card
 MAX_CONTEXT_CHARS = 260
+_MONTHS = ("ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık")
 IMAGE_HOSTS = frozenset({"upload.wikimedia.org", "thumb.wikimedia.org"})
 
 
@@ -88,7 +90,7 @@ def prepared_problem(post: PreparedPost, request: EventRewriteRequest, candidate
         return "closing_question"
     evidence = " ".join([request.original_text, request.year or "",
                          *(str(page.get("extract") or "") for page in pages)])
-    text = "\n".join(post.blocks)
+    text = _without_event_date("\n".join(post.blocks), post.date)
     if _unsupported_numbers(text, evidence):
         return "unsupported_number"
     if _unsupported_names(text, evidence):
@@ -96,6 +98,12 @@ def prepared_problem(post: PreparedPost, request: EventRewriteRequest, candidate
     if unattributed_loaded_terms(text):
         return "loaded_term"
     return None
+
+
+def _without_event_date(text: str, iso_date: str) -> str:
+    """The publication day is the event's day: "16 Aralık" on 16 December is not an invented number."""
+    _, month, day = (int(part) for part in iso_date.split("-"))
+    return re.sub(rf"\b{day}\s+{_MONTHS[month - 1]}\b", "", text, flags=re.IGNORECASE)
 
 
 def is_image_host(url: str | None) -> bool:
