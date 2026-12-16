@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Optional
 
+from src.services.calendar_guard import check_calendar_consistency, parse_formatted_date
 from src.services.source_context import (
     SUMMARY_MAX_CHARS, SourceContextInput, _has_conflicting_sentence_year, _matches, _words, bounded_summary,
     complete_sentences, normalize_fact_text, relevant_source_sentences,
@@ -114,6 +115,8 @@ def validate_event_content(
     evidence = " ".join((request.original_text, request.source_context or "", *profile.facts))
     if detect_ai_cliches("\n".join(parts), evidence):
         reasons.append("ai_cliche")
+    if check_calendar_consistency("\n".join(parts), parse_formatted_date(request.formatted_date)):
+        reasons.append("calendar_mismatch")
     return tuple(reasons)
 
 
@@ -473,6 +476,8 @@ def validate_source_bound_content(
         reasons.append("loaded_term")
     if detect_ai_cliches(text, evidence):
         reasons.append("ai_cliche")
+    if check_calendar_consistency(text, parse_formatted_date(request.formatted_date)):
+        reasons.append("calendar_mismatch")
     if _copies_source(body[1:], request):
         reasons.append("copied_source")
     if any(ends_with_ordinal_stub(block) for block in body):
