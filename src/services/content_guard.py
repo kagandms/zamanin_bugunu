@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Optional
 
+from src.services.calendar_guard import check_calendar_consistency, parse_formatted_date
 from src.services.source_context import (
     SUMMARY_MAX_CHARS, SourceContextInput, _has_conflicting_sentence_year, _matches, _words, bounded_summary,
     complete_sentences, normalize_fact_text, relevant_source_sentences,
@@ -111,6 +112,11 @@ def validate_event_content(
         reasons.append("unsupported_war_scope")
     if _contains_unsupported_year(normalized, profile):
         reasons.append("unsupported_year")
+    evidence = " ".join((request.original_text, request.source_context or "", *profile.facts))
+    if detect_ai_cliches("\n".join(parts), evidence):
+        reasons.append("ai_cliche")
+    if check_calendar_consistency("\n".join(parts), parse_formatted_date(request.formatted_date)):
+        reasons.append("calendar_mismatch")
     return tuple(reasons)
 
 
@@ -246,6 +252,31 @@ LOADED_TERM_ROOTS: tuple[str, ...] = (
     "sehit", "alcak", "zalim", "hakli", "haksiz", "teror",
 )
 _LOADED_EXEMPT_WORDS = {"kahramanmaras"}
+# Accent-insensitive Turkish LLM clichés that degrade documentary credibility.
+# Phrases appearing verbatim in the source evidence are exempt so real quotes are not falsely rejected.
+AI_CLICHE_PHRASES: tuple[str, ...] = (
+    "tarihin tozlu sayfalar",
+    "zamanin tozlu sayfalar",
+    "tarihin akisini degistir",
+    "tarihin seyrini degistir",
+    "tarihe altin harflerle",
+    "tarihe damga vur",
+    "insanlik tarihine damga",
+    "unutulmaz bir iz birak",
+    "silinmez bir iz birak",
+    "derin izler birak",
+    "tarihte derin bir iz",
+    "yeni bir donemin kapilarini",
+    "yeni bir cagin kapilarini",
+    "yeni bir doneme kapi arala",
+    "yeni bir donemin kapisini",
+    "gozler onune ser",
+    "perde arkasini arala",
+    "tarihin derinliklerinde",
+    "unutulmaya yuz tutmus",
+    "ailenizde bu gunun hatirasi",
+    "ailenizde boyle bir",
+)
 _QUOTED_SPAN = re.compile(r'["“„«][^"“”„«»]{2,}["”»]')
 _COPY_SHARE = 0.6  # a body block this much a consecutive run of one source sentence counts as a copy
 _APOSTROPHE_SUFFIX = re.compile(r"(?<=\w)['’]\w+")
@@ -276,6 +307,18 @@ def _is_attributed(sentence: str, term_positions: list[int]) -> bool:
         return True
     spans = [(match.start(), match.end()) for match in _QUOTED_SPAN.finditer(sentence)]
     return all(any(start <= position <= end for start, end in spans) for position in term_positions)
+
+
+def detect_ai_cliches(text: str, source_evidence: str = "") -> tuple[str, ...]:
+    """Return banned LLM cliché stems found in text unless already present in source evidence."""
+    normalized_text = normalize_fact_text(text)
+    normalized_evidence = normalize_fact_text(source_evidence) if source_evidence else ""
+    hits = [
+        phrase
+        for phrase in AI_CLICHE_PHRASES
+        if phrase in normalized_text and phrase not in normalized_evidence
+    ]
+    return tuple(hits)
 
 
 def unattributed_loaded_terms(text: str) -> tuple[str, ...]:
@@ -431,6 +474,10 @@ def validate_source_bound_content(
         reasons.append("unsupported_words")
     if unattributed_loaded_terms(text):
         reasons.append("loaded_term")
+    if detect_ai_cliches(text, evidence):
+        reasons.append("ai_cliche")
+    if check_calendar_consistency(text, parse_formatted_date(request.formatted_date)):
+        reasons.append("calendar_mismatch")
     if _copies_source(body[1:], request):
         reasons.append("copied_source")
     if any(ends_with_ordinal_stub(block) for block in body):

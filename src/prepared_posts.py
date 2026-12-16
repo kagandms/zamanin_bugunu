@@ -14,8 +14,9 @@ from urllib.parse import urlsplit
 
 from src.core.logger import logger
 from src.publication_policy import find_open_window
+from src.services.calendar_guard import check_calendar_consistency, parse_formatted_date
 from src.services.content_guard import (
-    EventRewriteRequest, _unsupported_names, _unsupported_numbers, unattributed_loaded_terms,
+    EventRewriteRequest, _unsupported_names, _unsupported_numbers, detect_ai_cliches, unattributed_loaded_terms,
 )
 
 PREPARED_POSTS_PATH = Path(__file__).resolve().parent.parent / "prepared" / "posts.json"
@@ -97,6 +98,10 @@ def prepared_problem(post: PreparedPost, request: EventRewriteRequest, candidate
         return "unsupported_name"
     if unattributed_loaded_terms(text):
         return "loaded_term"
+    if detect_ai_cliches(text, evidence):
+        return "ai_cliche"
+    if check_calendar_consistency("\n".join(post.blocks), parse_formatted_date(request.formatted_date)):
+        return "calendar_mismatch"
     return None
 
 

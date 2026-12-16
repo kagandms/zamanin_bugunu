@@ -131,7 +131,7 @@ GEMINI_BUDGET_WEIGHT = 2.0  # Gemini gets twice an OpenRouter model's share of t
 FREE_RATE_LIMIT_RETRIES = 2  # 429 retries per OpenRouter free model; Gemini keeps retrying within its share
 OVERLOAD_RETRIES = 1  # one backoff-and-retry on HTTP 503 before the cascade moves on
 # Rejections a model can fix when told what was wrong; it gets one rewrite, checked by the same guard.
-CORRECTABLE_REASONS = frozenset({"unsupported_words", "copied_source"})
+CORRECTABLE_REASONS = frozenset({"unsupported_words", "copied_source", "ai_cliche"})
 
 SOURCE_BOUND_SYSTEM_PROMPT = """Sen Türkçe tarih içeriği yazan bir editörsün. Okuyucu: Türkiye'de tarihe meraklı, 25-55 yaş arası yetişkinler.
 
@@ -158,6 +158,9 @@ KESİN KURALLAR
 9. Bölüm 1: olay cümlesini yalnızca yeniden sıralama; kaynaktaki en merak uyandırıcı, doğrulanabilir unsuru (bir ad, bir sayı,
    bir sonuç) başa al. Bölüm 2 kaynak özetinin kopyası olamaz: kaynaktaki sözcükleri kullanarak, cümleyi kısaltıp farklı
    bir sırayla yeniden kur. Kaynakta olmayan sözcük, yorum veya sonuç ekleme.
+
+10. Yapay zekâ klişeleri YASAK ("tarihin tozlu sayfalarında", "tarihe altın harflerle", "tarihin akışını değiştirdi",
+    "yeni bir dönemin kapılarını araladı", "gözler önüne serdi" gibi kalıplar kullanma; belgesel sakinliğinde yaz).
 
 NASIL İLGİ ÇEKİCİ YAPARSIN
 - Bölüm 1'in ilk cümlesi okuyucuyu durdurmalı: kaynaktaki en şaşırtıcı, en çarpıcı veya en insani olguyla aç.
@@ -719,6 +722,8 @@ class AIService:
             problems.append(f"Kaynakta olmayan sözcükler kullandın (kök listesi: {detail.split('roots=')[-1]}).")
         if "copied_source" in reasons:
             problems.append("İkinci bölüm kaynak cümlesinin kopyası; sözcük sırasını ve cümle yapısını değiştir.")
+        if "ai_cliche" in reasons:
+            problems.append("Yapay zekâ klişesi kullandın; süslü kalıpları çıkarıp sade belgesel diliyle yaz.")
         return f"{' '.join(problems)} Aynı biçimde yeniden yaz; yalnızca kaynaktaki sözcükleri kullan."
 
     @staticmethod
