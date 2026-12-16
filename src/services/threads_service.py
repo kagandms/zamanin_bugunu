@@ -90,6 +90,8 @@ def _safe_graph_error_details(response: httpx.Response) -> str:
 
 
 TOKEN_WARNING_DAYS = 10
+META_PROPAGATION_SUBCODE = "4279009"
+META_PROPAGATION_RETRY_DELAYS: tuple[int, ...] = (5, 10, 20)
 
 
 def _warn_token(message: str) -> None:
@@ -219,16 +221,18 @@ class ThreadsService:
         if authorize is not None and not await authorize():
             return ContainerReadiness("window_closed", "skip_window_closed"), None, False, "skip_window_closed"
         post_id, is_uncertain, error = await self._publish_container(container_id)
-        if (
-            post_id is None
-            and not is_uncertain
-            and error is not None
-            and error.startswith("publish_rejected")
-            and "4279009" in error
-        ):
+        for retry_delay in META_PROPAGATION_RETRY_DELAYS:
+            if not (
+                post_id is None
+                and not is_uncertain
+                and error is not None
+                and error.startswith("publish_rejected")
+                and META_PROPAGATION_SUBCODE in error
+            ):
+                break
             # Meta rejects a publish that arrives before the container propagates; the rejection
-            # means nothing was published, so one retry of the same container cannot duplicate a post.
-            await asyncio.sleep(5)
+            # means nothing was published, so retrying the same container cannot duplicate a post.
+            await asyncio.sleep(retry_delay)
             if authorize is not None and not await authorize():
                 return ContainerReadiness("window_closed", "skip_window_closed"), None, False, "skip_window_closed"
             post_id, is_uncertain, error = await self._publish_container(container_id)
@@ -344,7 +348,10 @@ class ThreadsService:
 
     async def _create_container(self, payload: dict[str, str]) -> tuple[Optional[str], Optional[str]]:
         url = f"{self.api_url}/{self.user_id}/threads"
-        for attempt in range(1, settings.MAX_RETRIES + 1):
+        is_reply = bool(payload.get("reply_to_id"))
+        propagation_retries = 0
+        server_attempts = 0
+        while True:
             try:
                 async with httpx.AsyncClient(timeout=60.0) as client:
                     response = await client.post(url, data=payload)
@@ -353,12 +360,26 @@ class ThreadsService:
                 details = _safe_graph_error_details(response)
                 logger.error("Threads container creation failed: {}", details)
                 if response.status_code < 500:
+                    if (
+                        is_reply
+                        and META_PROPAGATION_SUBCODE in details
+                        and propagation_retries < len(META_PROPAGATION_RETRY_DELAYS)
+                    ):
+                        delay = META_PROPAGATION_RETRY_DELAYS[propagation_retries]
+                        propagation_retries += 1
+                        logger.warning(
+                            "Threads reply container hit parent propagation lag (4279009); retrying in {}s ({}/{}).",
+                            delay, propagation_retries, len(META_PROPAGATION_RETRY_DELAYS),
+                        )
+                        await asyncio.sleep(delay)
+                        continue
                     return None, f"container_create_rejected:{details}"
             except httpx.HTTPError as error:
                 logger.warning("Threads container creation failed ({}).", type(error).__name__)
-            if attempt < settings.MAX_RETRIES:
-                await asyncio.sleep(settings.RETRY_DELAY * attempt)
-        return None, "container_creation_failed"
+            server_attempts += 1
+            if server_attempts >= settings.MAX_RETRIES:
+                return None, "container_creation_failed"
+            await asyncio.sleep(settings.RETRY_DELAY * server_attempts)
 
     async def _publish_container(self, container_id: str) -> tuple[Optional[str], bool, Optional[str]]:
         """Publish once; a transport timeout remains unknown to avoid duplicate publication."""
