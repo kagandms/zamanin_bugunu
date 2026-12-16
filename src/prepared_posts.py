@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from src.core.logger import logger
 from src.publication_policy import find_open_window
 from src.services.content_guard import (
-    EventRewriteRequest, _unsupported_names, _unsupported_numbers, unattributed_loaded_terms,
+    EventRewriteRequest, _unsupported_names, _unsupported_numbers, detect_ai_cliches, unattributed_loaded_terms,
 )
 
 PREPARED_POSTS_PATH = Path(__file__).resolve().parent.parent / "prepared" / "posts.json"
@@ -97,6 +97,8 @@ def prepared_problem(post: PreparedPost, request: EventRewriteRequest, candidate
         return "unsupported_name"
     if unattributed_loaded_terms(text):
         return "loaded_term"
+    if detect_ai_cliches(text, evidence):
+        return "ai_cliche"
     return None
 
 
